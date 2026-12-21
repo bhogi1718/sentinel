@@ -1,8 +1,18 @@
 import { Request, Response } from "express";
 import { ApiError } from "../../common/ApiError";
 import { sendSuccess } from "../../common/ApiResponse";
+import { getUser } from "../../common/requestContext";
 import { authService } from "./auth.service";
-import { ChangePasswordInput, LoginInput, RefreshInput, SignupInput } from "./auth.validation";
+import { twoFactorService } from "./twoFactor.service";
+import {
+  ChangePasswordInput,
+  LoginInput,
+  RefreshInput,
+  SignupInput,
+  TwoFactorDisableInput,
+  TwoFactorEnableInput,
+  TwoFactorLoginInput,
+} from "./auth.validation";
 
 export const authController = {
   async signup(req: Request, res: Response): Promise<void> {
@@ -14,6 +24,30 @@ export const authController = {
     const { email, password } = req.body as LoginInput;
     const tokens = await authService.login(email, password);
     sendSuccess(res, tokens);
+  },
+
+  async loginWithTwoFactor(req: Request, res: Response): Promise<void> {
+    const { challengeToken, code } = req.body as TwoFactorLoginInput;
+    sendSuccess(res, await authService.loginWithTwoFactor(challengeToken, code));
+  },
+
+  async twoFactorStatus(req: Request, res: Response): Promise<void> {
+    sendSuccess(res, await twoFactorService.status(getUser(req).id));
+  },
+
+  async twoFactorSetup(req: Request, res: Response): Promise<void> {
+    sendSuccess(res, await twoFactorService.beginSetup(getUser(req).id));
+  },
+
+  async twoFactorEnable(req: Request, res: Response): Promise<void> {
+    const { code } = req.body as TwoFactorEnableInput;
+    sendSuccess(res, { recoveryCodes: await twoFactorService.enable(getUser(req).id, code) });
+  },
+
+  async twoFactorDisable(req: Request, res: Response): Promise<void> {
+    const { password, code } = req.body as TwoFactorDisableInput;
+    await twoFactorService.disable(getUser(req).id, password, code);
+    sendSuccess(res, { enabled: false });
   },
 
   async refresh(req: Request, res: Response): Promise<void> {

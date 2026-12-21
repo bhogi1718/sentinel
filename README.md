@@ -147,6 +147,12 @@ Start the backend with that `DATABASE_URL`. The sandbox has two demo organizatio
 
 The agent reports system events (boot, lock/unlock, sleep/wake, network, battery) to the backend. It runs as a **Windows Service** (`SentinelAgent`) so it doesn't need a terminal open, auto-starts on boot, and auto-reconnects if the backend drops.
 
+### Install without building (prebuilt)
+
+Each release (tags named `agent-v*`) publishes `sentinel-agent-<version>-windows-x64.zip` and a `SHA256SUMS.txt` on the repository's Releases page. Unzip it, open an **elevated** PowerShell in the folder, and run the pairing command the dashboard shows, as `.\install-service.ps1 -PairingCode ... -ServerUrl ...`. No Rust or C++ tools are needed: when the two exes sit next to the script, it installs them as they are. To check the download first, compare `(Get-FileHash .\sentinel-agent-....zip).Hash` with `SHA256SUMS.txt`. The binaries are not code signed yet, so Windows SmartScreen may warn. Maintainers publish a release by pushing a tag: `git tag agent-v0.1.0 && git push origin agent-v0.1.0`.
+
+### Build it yourself
+
 Building it needs Rust and the Visual Studio C++ Build Tools (`winget install Microsoft.VisualStudio.2022.BuildTools --override "--quiet --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"`). If the repo lives in OneDrive, put the build folder outside it - OneDrive marks its folders read-only, which breaks some crates' build scripts: `mklink /J agent\target "%LOCALAPPDATA%\sentinel-agent-target"`.
 
 ### Add a laptop (pairing)

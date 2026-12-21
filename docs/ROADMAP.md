@@ -16,7 +16,7 @@ What's left to build, in order. Each module gets its architecture agreed first, 
 ### 1. Account security
 
 - [ ] Refresh token in an httpOnly cookie instead of `localStorage`
-- [ ] Two-factor sign-in (authenticator app, recovery codes)
+- [x] Two-factor sign-in (authenticator app, recovery codes)
 - [x] Login lockout per account, and the same response time for unknown emails
 - [x] Single-use download links instead of an access token in the URL
 - [x] Encrypt the stored Telegram token (AES-256-GCM)
@@ -38,8 +38,8 @@ What's left to build, in order. Each module gets its architecture agreed first, 
 
 ### 4. Prebuilt agent
 
-- [ ] Build the agent in CI and publish it on GitHub Releases with checksums
-- [ ] Installer that needs no Rust or C++ tools
+- [x] Build the agent in CI and publish it on GitHub Releases with checksums (push an `agent-v*` tag)
+- [x] Installer that needs no Rust or C++ tools (`install-service.ps1` from the release zip)
 - [ ] Code signing, when the project qualifies
 - [ ] Agent version shown in the dashboard, then updates
 
