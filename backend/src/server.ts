@@ -3,6 +3,7 @@ import { startDemo } from "./demo/startDemo";
 import { env } from "./config/env";
 import { logger } from "./config/logger";
 import { startAuditRetention } from "./modules/audit/auditRetention";
+import { startMetricsSampler } from "./modules/metrics/metricsSampler";
 import { settingsRepository } from "./modules/settings/settings.repository";
 import { prisma } from "./prisma/client";
 import { initSocketServer } from "./realtime/socket";
@@ -24,6 +25,7 @@ async function main(): Promise<void> {
   logger.info("Socket.IO server initialized (/agent, /dashboard namespaces)");
 
   startAuditRetention();
+  startMetricsSampler();
 
   settingsRepository
     .encryptPlaintextTokens()

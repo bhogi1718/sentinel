@@ -199,8 +199,9 @@ model Device {
   lastSeenAt DateTime?
   createdAt  DateTime     @default(now())
 
-  events   Event[]
-  commands Command[]
+  events        Event[]
+  commands      Command[]
+  metricSamples MetricSample[]
 
   // Target of the composite foreign keys on Event and Command: they
   // reference (id, orgId) together, so the database itself rejects a row
@@ -208,6 +209,24 @@ model Device {
   @@unique([id, orgId])
   @@index([orgId])
   @@map("devices")
+}
+
+/// One reading of a laptop's load, taken about once a minute while it is
+/// online (see modules/metrics/metricsSampler.ts). Kept for 7 days.
+model MetricSample {
+  id             String   @id @default(uuid())
+  orgId          String
+  deviceId       String
+  device         Device   @relation(fields: [deviceId, orgId], references: [id, orgId], onDelete: Cascade)
+  cpuPercent     Float
+  memoryPercent  Float
+  diskPercent    Float
+  batteryPercent Float?
+  sampledAt      DateTime @default(now())
+
+  @@index([deviceId, sampledAt])
+  @@index([sampledAt])
+  @@map("metric_samples")
 }
 
 enum EventType {

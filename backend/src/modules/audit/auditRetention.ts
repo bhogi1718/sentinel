@@ -1,6 +1,7 @@
 import { logger } from "../../config/logger";
 import { commandRepository } from "../command/command.repository";
 import { eventRepository } from "../event/event.repository";
+import { metricHistoryRepository } from "../metrics/metricHistory.repository";
 import { auditRepository } from "./audit.repository";
 
 /// How long audit entries are kept. The public demo keeps its own entries
@@ -10,6 +11,9 @@ export const AUDIT_RETENTION_DAYS = 90;
 /// How long command and event history is kept: the longest history any plan
 /// promises (see the pricing page).
 export const HISTORY_RETENTION_DAYS = 90;
+
+/// Metric readings are for the charts: a week.
+export const METRIC_RETENTION_DAYS = 7;
 
 const PRUNE_EVERY_MS = 60 * 60_000;
 
@@ -28,7 +32,14 @@ export async function pruneHistory(now = new Date()): Promise<{ commands: number
   return { commands, events };
 }
 
+export async function pruneMetricSamples(now = new Date()): Promise<number> {
+  return metricHistoryRepository.deleteOlderThan(cutoffFor(METRIC_RETENTION_DAYS, now));
+}
+
 async function pruneEverything(): Promise<void> {
+  const samples = await pruneMetricSamples();
+  if (samples > 0) logger.info(`Removed ${samples} metric readings older than ${METRIC_RETENTION_DAYS} days`);
+
   const audit = await pruneAuditLog();
   if (audit > 0) logger.info(`Removed ${audit} audit entries older than ${AUDIT_RETENTION_DAYS} days`);
 

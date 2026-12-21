@@ -3,6 +3,8 @@ import { ApiError } from "../../common/ApiError";
 import { connectedAgentFor } from "../device/agentConnection";
 import { OrgDevice } from "../device/device.types";
 import { DeviceBoundRequest, settlePending } from "../../realtime/pendingRequests";
+import { metricHistoryRepository, MetricPoint } from "./metricHistory.repository";
+import { HISTORY_RANGES } from "./metrics.validation";
 import { SystemMetrics } from "./metrics.types";
 
 const METRICS_TIMEOUT_MS = 15_000;
@@ -33,6 +35,12 @@ export const metricsService = {
       pendingRequests.set(requestId, { deviceId: device.id, resolve, reject, timeout });
       agentSocket.emit("metrics:request", { requestId });
     });
+  },
+
+  history(device: OrgDevice, range: keyof typeof HISTORY_RANGES, now = new Date()): Promise<MetricPoint[]> {
+    const { seconds, bucketSeconds } = HISTORY_RANGES[range];
+    const since = new Date(now.getTime() - seconds * 1000);
+    return metricHistoryRepository.history(device.orgId, device.id, since, bucketSeconds);
   },
 
   /// Called from the /agent namespace's "metrics:response" listener with
