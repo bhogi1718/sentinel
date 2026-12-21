@@ -24,7 +24,7 @@ A **Rust agent** runs as a Windows Service and streams live system state to a **
 - **Command history:** every remote command records who sent it and how it ended.
 - **Audit log:** owners and admins can see every screenshot, live view, file access and remote command - who, which device, when, and whether it worked - for 90 days. Entries can't be edited, even in the database ([how it works](docs/architecture/audit-log.md)).
 - **Live demo:** with `DEMO_MODE=true`, a simulated laptop runs inside the backend and a **Try the demo** button lets anyone explore the dashboard without an account ([how it works](docs/architecture/demo-mode.md)).
-- **Auth:** JWT login with refresh tokens. There is no sign-up or password-reset flow yet: accounts are created with the seed script.
+- **Auth:** sign-up and JWT login with refresh tokens. There is no password-reset flow yet, because it needs email.
 - **Runs as a Windows Service:** the agent starts on boot and reconnects on its own if the backend drops
 
 ## Dashboard

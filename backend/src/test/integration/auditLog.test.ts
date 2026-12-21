@@ -20,6 +20,7 @@ let server: HttpServer;
 let baseUrl: string;
 let stopSimulator: () => void;
 let pruneAuditLog: typeof import("../../modules/audit/auditRetention").pruneAuditLog;
+let pruneHistory: typeof import("../../modules/audit/auditRetention").pruneHistory;
 
 type Person = { id: string; email: string };
 let owner: Person;
@@ -37,7 +38,7 @@ beforeAll(async () => {
   process.env.DATABASE_URL = database.url;
 
   ({ prisma } = await import("../../prisma/client"));
-  ({ pruneAuditLog } = await import("../../modules/audit/auditRetention"));
+  ({ pruneAuditLog, pruneHistory } = await import("../../modules/audit/auditRetention"));
   const { deviceService } = await import("../../modules/device/device.service");
   const { createApp } = await import("../../app");
   const { initSocketServer } = await import("../../realtime/socket");
@@ -320,5 +321,28 @@ describe("keeping the record", () => {
 
     expect(await pruneAuditLog()).toBe(1);
     expect((await prisma.auditEvent.findMany()).map((entry) => entry.deviceName)).toEqual(["kept"]);
+  });
+
+  it("removes commands and events after 90 days and keeps the rest", async () => {
+    const day = 86_400_000;
+    await prisma.command.deleteMany();
+    await prisma.event.deleteMany();
+    const laptop = await prisma.device.create({ data: { orgId: acme, name: "History laptop", tokenHash: "history-laptop" } });
+    await prisma.command.createMany({
+      data: [
+        { orgId: acme, deviceId: laptop.id, type: "LOCK", requestedAt: new Date(Date.now() - 91 * day) },
+        { orgId: acme, deviceId: laptop.id, type: "LOCK", requestedAt: new Date(Date.now() - 89 * day) },
+      ],
+    });
+    await prisma.event.createMany({
+      data: [
+        { orgId: acme, deviceId: laptop.id, type: "BOOT", occurredAt: new Date(Date.now() - 91 * day) },
+        { orgId: acme, deviceId: laptop.id, type: "BOOT", occurredAt: new Date(Date.now() - 89 * day) },
+      ],
+    });
+
+    expect(await pruneHistory()).toEqual({ commands: 1, events: 1 });
+    expect(await prisma.command.count()).toBe(1);
+    expect(await prisma.event.count()).toBe(1);
   });
 });
