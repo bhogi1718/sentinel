@@ -21,6 +21,10 @@ export const deviceRepository = {
     return prisma.device.findMany({ where: { orgId }, orderBy: { createdAt: "asc" }, select: orgDeviceSelect });
   },
 
+  listOnline(): Promise<OrgDevice[]> {
+    return prisma.device.findMany({ where: { isOnline: true }, select: orgDeviceSelect });
+  },
+
   findByTokenHash(tokenHash: string) {
     return prisma.device.findUnique({ where: { tokenHash } });
   },

@@ -11,6 +11,7 @@ import { CommandHistory } from "@/features/device/CommandHistory";
 import { LiveScreenViewer } from "@/features/device/LiveScreenViewer";
 import { REMOTE_COMMANDS } from "@/features/device/remoteCommands";
 import type { WholeMachineCommandType } from "@/features/device/remoteCommands";
+import { MetricsHistoryCard } from "@/features/device/MetricsHistoryCard";
 import { useMetrics } from "@/features/device/useMetrics";
 import { useRemoteCommand } from "@/features/device/useRemoteCommand";
 import { useScreenshot } from "@/features/device/useScreenshot";
@@ -135,6 +136,8 @@ export function DevicePage() {
           </div>
         </Card>
       </div>
+
+      <MetricsHistoryCard deviceRef={ref} />
 
       {/* Network */}
       <Card className="p-md">

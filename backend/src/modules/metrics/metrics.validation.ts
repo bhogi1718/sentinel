@@ -17,4 +17,21 @@ export const metricsResponseSchema = z.object({
   }),
 });
 
+/// How far back the history charts look, and how coarsely the readings are
+/// averaged to keep each answer to roughly a hundred points.
+export const HISTORY_RANGES = {
+  "1h": { seconds: 3_600, bucketSeconds: 60 },
+  "6h": { seconds: 21_600, bucketSeconds: 240 },
+  "24h": { seconds: 86_400, bucketSeconds: 900 },
+  "7d": { seconds: 604_800, bucketSeconds: 6_300 },
+} as const;
+
+export const metricsHistorySchema = z.object({
+  query: z.object({
+    range: z.enum(["1h", "6h", "24h", "7d"]).default("1h"),
+  }),
+});
+
+export type MetricsHistoryQuery = z.infer<typeof metricsHistorySchema>["query"];
+
 export type MetricsResponseInput = z.infer<typeof metricsResponseSchema>;
