@@ -43,7 +43,7 @@ The engineering fundamentals are good for a one-person project: clean layering, 
 
 **H2. Refresh token in `localStorage`** (`frontend/src/api/tokenStorage.ts`), lifetime 30 days. Any XSS steals a long-lived session. Move to an httpOnly, SameSite cookie. There is also **no refresh-token reuse detection**: a replayed revoked token is simply rejected, so a thief and the user can silently rotate in parallel; reuse should revoke the whole token family.
 
-**H3. Download auth puts a JWT in the URL.** `authGuardQuery` accepts the access token as `?token=` for file downloads, so a live token lands in Render/proxy logs and browser history. Replace with a short-lived single-use download ticket.
+**H3. Download auth puts a JWT in the URL.** *(Fixed 2026-12-22: downloads use a single-use ticket that expires in a minute and is bound to one file on one device.)* `authGuardQuery` accepts the access token as `?token=` for file downloads, so a live token lands in Render/proxy logs and browser history. Replace with a short-lived single-use download ticket.
 
 **H4. No audit trail of who did what.** *(Fixed: commands record who sent them, and screenshots, live views, file listings, downloads and commands are written to an append-only audit log that Owners and Admins can read, kept 90 days. See docs/architecture/audit-log.md.)* `Command` records the device and time but not the requesting user. Screenshots, live views, file listings and file downloads are not logged at all. Commercial customers (and any abuse investigation) need an append-only audit log.
 

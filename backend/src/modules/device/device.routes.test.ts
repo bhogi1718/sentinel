@@ -27,6 +27,7 @@ import { createApp } from "../../app";
 import { accessTokenFor } from "../../test/authTokens";
 import { commandService } from "../command/command.service";
 import { eventRepository } from "../event/event.repository";
+import { downloadTickets } from "../file/downloadTicket";
 import { fileService } from "../file/file.service";
 import { metricsService } from "../metrics/metrics.service";
 import { organizationRepository } from "../organization/organization.repository";
@@ -56,6 +57,17 @@ const DEVICE: OrgDevice = {
 };
 const BASE = `/api/orgs/${ORG}/devices/${DEVICE.id}`;
 
+function downloadTicket(overrides: Partial<{ deviceId: string; orgId: string }> = {}) {
+  return downloadTickets.issue({
+    userId: USER.id,
+    email: USER.email,
+    orgId: ORG,
+    deviceId: DEVICE.id,
+    path: "notes.txt",
+    ...overrides,
+  });
+}
+
 function memberAs(role: OrgRole) {
   mockedOrgRepo.findMembership.mockResolvedValue({ role, org: { id: ORG, name: "Acme", slug: "acme" } } as never);
 }
@@ -82,7 +94,12 @@ const DEVICE_ROUTES: DeviceRoute[] = [
   { name: "POST screenshot", send: () => request(app).post(`${BASE}/screenshot`).set(auth), allowedFor: "ADMIN" },
   {
     name: "GET files/download",
-    send: () => request(app).get(`${BASE}/files/download`).query({ path: "notes.txt", token: TOKEN }),
+    send: () => request(app).get(`${BASE}/files/download`).query({ ticket: downloadTicket() }),
+    allowedFor: "ADMIN",
+  },
+  {
+    name: "POST files/download-ticket",
+    send: () => request(app).post(`${BASE}/files/download-ticket`).set(auth).send({ path: "notes.txt" }),
     allowedFor: "ADMIN",
   },
 ];
@@ -161,9 +178,39 @@ describe("device routes: authentication", () => {
     expect(res.status).toBe(401);
   });
 
-  it("rejects a download without the query token, even with an Authorization header", async () => {
+  it("rejects a download without a ticket, even with an Authorization header", async () => {
     const res = await request(app).get(`${BASE}/files/download`).query({ path: "notes.txt" }).set(auth);
     expect(res.status).toBe(401);
+  });
+
+  it("no longer accepts an access token in the URL", async () => {
+    memberAs("OWNER");
+    const res = await request(app).get(`${BASE}/files/download`).query({ path: "notes.txt", token: TOKEN });
+    expect(res.status).toBe(401);
+  });
+
+  it("spends a download ticket on first use", async () => {
+    memberAs("ADMIN");
+    const ticket = downloadTicket();
+
+    await request(app).get(`${BASE}/files/download`).query({ ticket }).expect(200);
+    await request(app).get(`${BASE}/files/download`).query({ ticket }).expect(401);
+  });
+
+  it("refuses a ticket issued for another device", async () => {
+    memberAs("ADMIN");
+    const ticket = downloadTicket({ deviceId: "device-2" });
+
+    await request(app).get(`${BASE}/files/download`).query({ ticket }).expect(401);
+  });
+
+  it("downloads the file the ticket was issued for, whatever path the URL names", async () => {
+    memberAs("ADMIN");
+    const ticket = downloadTicket();
+
+    await request(app).get(`${BASE}/files/download`).query({ ticket, path: "other.txt" }).expect(200);
+
+    expect(fileService.startDownload).toHaveBeenCalledWith(expect.anything(), "notes.txt", expect.anything());
   });
 
   it("no longer serves the old single-device routes", async () => {

@@ -4,11 +4,11 @@ import { ApiError } from "../common/ApiError";
 import { sendError } from "../common/ApiResponse";
 import { logger } from "../config/logger";
 
-// The file-download route accepts its access token as a ?token= query
-// param (see authGuardQuery's doc comment), since a plain <a href> can't
-// attach an Authorization header - that means req.originalUrl can carry a
-// live JWT, and nothing here should ever hand it to the logger verbatim.
-const SENSITIVE_QUERY_PARAMS = ["token"];
+// The file-download route takes a single-use ticket as a ?ticket= query
+// param (see downloadTicketGuard), and older clients sent an access token as
+// ?token= - either can sit in req.originalUrl, and nothing here should ever
+// hand it to the logger verbatim.
+const SENSITIVE_QUERY_PARAMS = ["token", "ticket"];
 
 export function redactSensitiveQueryParams(originalUrl: string): string {
   const [path, query] = originalUrl.split("?", 2);

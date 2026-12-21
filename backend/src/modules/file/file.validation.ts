@@ -20,7 +20,13 @@ export const listFilesQuerySchema = z.object({
 export const downloadFileQuerySchema = z.object({
   query: z.object({
     path: relativePathSchema,
-    token: z.string().min(1),
+    ticket: z.string().min(1),
+  }),
+});
+
+export const downloadTicketBodySchema = z.object({
+  body: z.object({
+    path: relativePathSchema.min(1),
   }),
 });
 

@@ -162,7 +162,7 @@ describe("devices", () => {
       alice.get(`${base}/metrics`),
       alice.get(`${base}/files`),
       alice.post(`${base}/screenshot`),
-      request(app).get(`${base}/files/download`).query({ path: "secret.txt", token: alice.token }),
+      alice.post(`${base}/files/download-ticket`, { path: "secret.txt" }),
     ]);
 
     expect(responses.map((res) => res.status)).toEqual(Array(responses.length).fill(404));

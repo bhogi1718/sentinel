@@ -130,6 +130,14 @@ async function trail(): Promise<[string, string, string][]> {
 
 const device = () => `/api/orgs/${acme}/devices/${laptop}`;
 
+/// The URL a dashboard would navigate to: a ticket for the file, then the download.
+async function downloadUrl(user: Person, path: string): Promise<string> {
+  const res = await as(user).post(`${device()}/files/download-ticket`, { path });
+  expect(res.status).toBe(200);
+  const { ticket } = (res.body as { data: { ticket: string } }).data;
+  return `${device()}/files/download?ticket=${ticket}`;
+}
+
 async function dashboard(user: Person): Promise<ClientSocket> {
   const socket = connect(`${baseUrl}/dashboard`, { auth: { token: accessTokenFor(user) }, transports: ["websocket"], forceNew: true });
   sockets.push(socket);
@@ -161,8 +169,7 @@ describe("each sensitive action writes exactly one entry", () => {
   });
 
   it("records a download with its path and size", async () => {
-    const token = accessTokenFor(admin);
-    const res = await request(server).get(`${device()}/files/download?path=notes.txt&token=${token}`);
+    const res = await request(server).get(await downloadUrl(admin, "notes.txt"));
     expect(res.status).toBe(200);
 
     const [entry] = (await auditLog(owner)).items;
@@ -205,8 +212,7 @@ describe("each sensitive action writes exactly one entry", () => {
   });
 
   it("records a failed attempt with the reason", async () => {
-    const token = accessTokenFor(admin);
-    const res = await request(server).get(`${device()}/files/download?path=missing.txt&token=${token}`);
+    const res = await request(server).get(await downloadUrl(admin, "missing.txt"));
     expect(res.status).toBe(502);
 
     const [entry] = (await auditLog(owner)).items;
