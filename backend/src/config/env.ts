@@ -27,6 +27,14 @@ const envSchema = z.object({
   // secret is stored if you want the two kept apart.
   ENCRYPTION_KEY: z.string().min(32, "ENCRYPTION_KEY must be at least 32 characters").optional(),
 
+  // Email through Resend (https://resend.com), for password reset and, later,
+  // alerts. Optional: without both of these nothing is emailed. EMAIL_FROM is
+  // an address on a domain verified at Resend, e.g. "Sentinel <noreply@example.com>".
+  RESEND_API_KEY: z.string().min(1).optional(),
+  EMAIL_FROM: z.string().min(3).optional(),
+  // Where the console lives, for links in emails. Defaults to the first CORS origin.
+  APP_URL: z.string().url().optional(),
+
   // Cloudflare TURN relay for live video (see docs/architecture/live-view.md).
   // Optional: without it video still works wherever the laptop and the
   // viewer can reach each other directly, and falls back to frames elsewhere.
@@ -60,3 +68,6 @@ export const env = loadEnv();
 export type Env = typeof env;
 
 export const corsOrigins: string[] = env.CORS_ORIGIN.split(",").map((origin) => origin.trim());
+
+/// The console's address without a trailing slash, for links in emails.
+export const appUrl: string = (env.APP_URL ?? corsOrigins[0]).replace(/\/+$/, "");

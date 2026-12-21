@@ -1,6 +1,8 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import { ForgotPasswordPage } from "@/features/auth/ForgotPasswordPage";
+import { ResetPasswordPage } from "@/features/auth/ResetPasswordPage";
 import { LoginPage } from "@/features/auth/LoginPage";
 import { InvitePage } from "@/features/auth/InvitePage";
 import { SignupPage } from "@/features/auth/SignupPage";
@@ -86,6 +88,8 @@ export function App() {
 
         <Route path={routes.login} element={<LoginPage />} />
         <Route path={routes.signup} element={<SignupPage />} />
+        <Route path={routes.forgotPassword} element={<ForgotPasswordPage />} />
+        <Route path={routes.resetPassword} element={<ResetPasswordPage />} />
         <Route path="/invite/:token" element={<InvitePage />} />
         {LEGACY_CONSOLE_PATHS.map((path) => (
           <Route

@@ -30,14 +30,30 @@ model User {
 
   refreshTokens      RefreshToken[]
   recoveryCodes      RecoveryCode[]
+  passwordResets     PasswordResetToken[]
   acknowledgedAlerts Alert[]
   memberships        Membership[]
   requestedCommands  Command[]
   auditEvents        AuditEvent[]
-  sentInvitations    Invitation[]   @relation("InvitationCreator")
-  pairingCodes       PairingCode[]  @relation("PairingCodeCreator")
+  sentInvitations    Invitation[]         @relation("InvitationCreator")
+  pairingCodes       PairingCode[]        @relation("PairingCodeCreator")
 
   @@map("users")
+}
+
+/// A link emailed to someone who forgot their password. Stored hashed, good
+/// once, for 60 minutes.
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@map("password_reset_tokens")
 }
 
 /// One-time codes for signing in when the authenticator app is lost.

@@ -1,12 +1,16 @@
 import { Request, Response } from "express";
 import { ApiError } from "../../common/ApiError";
 import { sendSuccess } from "../../common/ApiResponse";
+import { logger } from "../../config/logger";
 import { getUser } from "../../common/requestContext";
 import { authService } from "./auth.service";
+import { passwordResetService } from "./passwordReset.service";
 import { twoFactorService } from "./twoFactor.service";
 import {
   ChangePasswordInput,
   LoginInput,
+  PasswordResetConfirmInput,
+  PasswordResetRequestInput,
   RefreshInput,
   SignupInput,
   TwoFactorDisableInput,
@@ -48,6 +52,22 @@ export const authController = {
     const { password, code } = req.body as TwoFactorDisableInput;
     await twoFactorService.disable(getUser(req).id, password, code);
     sendSuccess(res, { enabled: false });
+  },
+
+  /// The same answer whether or not the address has an account. The email
+  /// is sent after replying, so how long this takes reveals nothing either.
+  requestPasswordReset(req: Request, res: Response): void {
+    const { email } = req.body as PasswordResetRequestInput;
+    sendSuccess(res, { requested: true });
+    void passwordResetService.request(email).catch((err: unknown) => {
+      logger.error("Password reset request failed", { error: err instanceof Error ? err.message : err });
+    });
+  },
+
+  async confirmPasswordReset(req: Request, res: Response): Promise<void> {
+    const { token, newPassword } = req.body as PasswordResetConfirmInput;
+    await passwordResetService.confirm(token, newPassword);
+    sendSuccess(res, { passwordChanged: true });
   },
 
   async refresh(req: Request, res: Response): Promise<void> {

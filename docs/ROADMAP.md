@@ -34,7 +34,7 @@ What's left to build, in order. Each module gets its architecture agreed first, 
 - [ ] Email, through a provider with a web API
 - [ ] Phone push (installable web app)
 - [ ] Per-person preferences and quiet hours
-- [ ] Password reset and email verification, once email exists
+- [x] Password reset (email verification still to do)
 
 ### 4. Prebuilt agent
 

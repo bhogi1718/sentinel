@@ -136,6 +136,9 @@ export function LoginPage() {
               </label>
               <PasswordInput id="password" autoComplete="current-password" {...register("password")} />
               {errors.password && <p className="text-body-sm text-error">{errors.password.message}</p>}
+              <Link to={routes.forgotPassword} className="self-end text-body-sm text-on-surface-variant underline-offset-4 hover:text-primary hover:underline">
+                Forgot password?
+              </Link>
             </div>
 
             {formError && (
