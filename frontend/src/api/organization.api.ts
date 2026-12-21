@@ -19,6 +19,8 @@ export const PERMISSIONS = [
   "devices:manage",
   "settings:manage",
   "audit:view",
+  "alerts:view",
+  "alerts:manage",
   "members:manage",
   "org:manage",
 ] as const;

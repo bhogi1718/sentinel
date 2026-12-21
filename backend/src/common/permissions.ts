@@ -32,6 +32,10 @@ export const PERMISSIONS = {
   /// The audit log of sensitive actions. Read-only for everyone; nothing
   /// can change or remove its entries.
   "audit:view": "ADMIN",
+  /// Seeing alerts and the rules behind them.
+  "alerts:view": "VIEWER",
+  /// Creating and changing rules, and acknowledging alerts.
+  "alerts:manage": "ADMIN",
   "members:manage": "OWNER",
   "org:manage": "OWNER",
 } as const satisfies Record<string, OrgRole>;
@@ -44,7 +48,7 @@ const ALL_PERMISSIONS = Object.keys(PERMISSIONS) as Permission[];
 /// role: each would change the demo for every other visitor (adding a
 /// device would even let a visitor connect a real agent and show its
 /// screen to everyone). See docs/architecture/demo-mode.md.
-const DEMO_RESTRICTED = new Set<Permission>(["devices:manage", "settings:manage", "members:manage", "org:manage"]);
+const DEMO_RESTRICTED = new Set<Permission>(["devices:manage", "settings:manage", "members:manage", "org:manage", "alerts:manage"]);
 
 /// Where the permission is being exercised. Only the demo organization
 /// narrows what a role allows.
