@@ -1,0 +1,40 @@
+name: Release agent
+
+# Publishes a prebuilt Windows agent. Tag a commit `agent-v0.1.0` (any
+# `agent-v*`) and push the tag; or run the workflow by hand to build the zip
+# without publishing it.
+on:
+  push:
+    tags: ["agent-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish the agent
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: agent
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: agent
+      - run: cargo build --release
+      - name: Pack the zip and its checksum
+        shell: pwsh
+        run: ./scripts/package-release.ps1 -Version "${{ github.ref_name }}" -OutDir dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sentinel-agent
+          path: agent/dist/*
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/agent-v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" (Get-ChildItem dist/*) --title "Sentinel Agent ${{ github.ref_name }}" --generate-notes
