@@ -8,6 +8,14 @@ import { auditService, failureReason } from "../audit/audit.service";
 import { DownloadFileQuery, ListFilesQuery } from "./file.validation";
 import { fileService } from "./file.service";
 
+/// An ASCII fallback for old clients plus the real name in RFC 5987 form, so
+/// names with spaces, quotes or non-ASCII letters download correctly.
+export function contentDisposition(fileName: string): string {
+  const fallback = fileName.replace(/[^\x20-\x7e]|["\\]/g, "_");
+  const encoded = encodeURIComponent(fileName).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+  return `attachment; filename="${fallback}"; filename*=UTF-8''${encoded}`;
+}
+
 export const fileController = {
   async list(req: Request, res: Response): Promise<void> {
     const { path: dirPath } = req.query as unknown as ListFilesQuery;
@@ -46,7 +54,7 @@ export const fileController = {
             if (!headersSent) {
               headersSent = true;
               res.setHeader("Content-Type", "application/octet-stream");
-              res.setHeader("Content-Disposition", `attachment; filename="${encodeURIComponent(fileName)}"`);
+              res.setHeader("Content-Disposition", contentDisposition(fileName));
             }
             sizeBytes += chunk.length;
             res.write(chunk);
