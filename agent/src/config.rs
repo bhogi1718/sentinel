@@ -29,7 +29,27 @@ impl Config {
     pub fn load(path: &Path) -> Result<Self, String> {
         let contents = std::fs::read_to_string(path)
             .map_err(|e| format!("Failed to read config file at {}: {e}", path.display()))?;
-        toml::from_str(&contents).map_err(|e| format!("Failed to parse config file: {e}"))
+        let mut config: Config = toml::from_str(&contents).map_err(|e| format!("Failed to parse config file: {e}"))?;
+        // The token is stored encrypted; everything after this point uses it plain.
+        config.device_token = crate::token_protect::reveal(&config.device_token)?;
+        Ok(config)
+    }
+
+    /// Encrypts a plain `device_token` left in the file by a version from
+    /// before tokens were protected. Best effort: the agent runs either way.
+    /// Returns true if the file was rewritten.
+    pub fn protect_stored_token(path: &Path) -> Result<bool, String> {
+        let contents = std::fs::read_to_string(path).map_err(|e| format!("Couldn't read {}: {e}", path.display()))?;
+        let mut doc: toml_edit::DocumentMut = contents.parse().map_err(|e| format!("{} isn't valid TOML: {e}", path.display()))?;
+        let Some(token) = doc.get("device_token").and_then(|v| v.as_str()).map(str::to_string) else {
+            return Ok(false);
+        };
+        if crate::token_protect::is_protected(&token) {
+            return Ok(false);
+        }
+        doc["device_token"] = toml_edit::value(crate::token_protect::protect(&token)?);
+        std::fs::write(path, doc.to_string()).map_err(|e| format!("Couldn't write {}: {e}", path.display()))?;
+        Ok(true)
     }
 }
 
@@ -44,5 +64,22 @@ mod tests {
         )
         .expect("a removed setting must not stop the agent");
         assert_eq!(config.browse_root, "C:\\Users\\me");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_plain_token_is_encrypted_in_place_and_still_loads() {
+        let path = std::env::temp_dir().join(format!("sentinel-config-{}.toml", std::process::id()));
+        std::fs::write(&path, "# mine\nserver_url = 'https://x'\ndevice_token = 'plain-token'\nbrowse_root = 'C:\\Users\\me'\n").unwrap();
+
+        assert!(Config::protect_stored_token(&path).unwrap());
+        let written = std::fs::read_to_string(&path).unwrap();
+        assert!(!written.contains("plain-token"));
+        assert!(written.contains("# mine"));
+        assert_eq!(Config::load(&path).unwrap().device_token, "plain-token");
+        // Already protected: left alone.
+        assert!(!Config::protect_stored_token(&path).unwrap());
+
+        let _ = std::fs::remove_file(&path);
     }
 }

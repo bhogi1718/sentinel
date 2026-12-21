@@ -163,6 +163,12 @@ pub async fn run(config_path: &Path, shutdown: CancellationToken) {
         }
     };
 
+    match Config::protect_stored_token(config_path) {
+        Ok(true) => info!("Encrypted the device token stored in the config file"),
+        Ok(false) => {}
+        Err(e) => warn!("Could not encrypt the stored device token: {e}"),
+    }
+
     info!("Sentinel Agent starting, connecting to {}", config.server_url);
 
     let (client_tx, client_rx) = watch::channel(None);

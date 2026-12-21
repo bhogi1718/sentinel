@@ -126,7 +126,9 @@ fn write_config(path: &Path, server_url: &str, token: &str, default_browse_root:
         .map_err(|e| format!("{} isn't valid TOML: {e}", path.display()))?;
 
     doc["server_url"] = value(server_url);
-    doc["device_token"] = value(token);
+    // Stored encrypted. If Windows can't do that, the plain token is kept
+    // (the agent encrypts it on its next start) rather than failing pairing.
+    doc["device_token"] = value(crate::token_protect::protect(token).unwrap_or_else(|_| token.to_string()));
     if !doc.contains_key("browse_root") {
         match default_browse_root {
             Some(root) => doc["browse_root"] = value(root),
@@ -256,7 +258,7 @@ mod tests {
         assert!(written.contains("browse_root = 'C:\\Users\\me'"));
         let doc: DocumentMut = written.parse().unwrap();
         assert_eq!(doc["server_url"].as_str(), Some("https://new.example.com"));
-        assert_eq!(doc["device_token"].as_str(), Some("newtoken"));
+        assert_eq!(crate::token_protect::reveal(doc["device_token"].as_str().unwrap()).unwrap(), "newtoken");
     }
 
     #[test]
@@ -267,7 +269,7 @@ mod tests {
 
         let doc: DocumentMut = std::fs::read_to_string(&path).unwrap().parse().unwrap();
         assert_eq!(doc["server_url"].as_str(), Some("https://api.example.com"));
-        assert_eq!(doc["device_token"].as_str(), Some("tok"));
+        assert_eq!(crate::token_protect::reveal(doc["device_token"].as_str().unwrap()).unwrap(), "tok");
         assert_eq!(doc["browse_root"].as_str(), Some("C:\\Users\\me"));
     }
 

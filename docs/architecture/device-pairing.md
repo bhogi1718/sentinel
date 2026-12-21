@@ -45,3 +45,7 @@ Adding a device directly (`POST /api/orgs/:orgId/devices`, which returned a toke
 
 - The token is still stored in plaintext in `agent.toml` (audit H5: DPAPI).
 - There is no signed installer or prebuilt binary yet, so pairing still requires building the agent from source.
+
+## The token on the laptop
+
+`agent.toml` holds the device token as `device_token = "dpapi:<hex>"`, encrypted with Windows DPAPI (`agent/src/token_protect.rs`). A copy of the file taken to another computer is useless: it will not decrypt there, and the agent says to pair again. The key belongs to the machine rather than a user, because pairing runs as an administrator and the service as LocalSystem, so software already running on the same PC can still decrypt it; this protects the file, not a compromised laptop. A plain token from an older install is encrypted in place the first time the agent starts, and pairing falls back to a plain token (encrypted on next start) if Windows refuses.
