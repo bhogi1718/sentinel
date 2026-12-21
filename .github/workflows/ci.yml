@@ -77,3 +77,6 @@ jobs:
       - name: Frontend
         working-directory: frontend
         run: npm ci --omit=dev && npm audit --omit=dev --audit-level=high
+      - name: Agent (Rust)
+        working-directory: agent
+        run: cargo install cargo-audit --locked && cargo audit
