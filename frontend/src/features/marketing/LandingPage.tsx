@@ -7,7 +7,7 @@ import { useTryDemo } from "@/features/auth/useTryDemo";
 import { routes } from "@/lib/routes";
 import { usePageMeta } from "@/lib/usePageMeta";
 import { PlanCard } from "./PlanCard";
-import { PLANS } from "./plans";
+import { GITHUB_IS_PUBLIC, PLANS } from "./plans";
 import { ProductPreview } from "./ProductPreview";
 
 const FEATURES: { icon: IconName; title: string; body: string }[] = [
@@ -90,10 +90,14 @@ const FAQ: { question: string; answer: string }[] = [
     answer:
       "Everything belongs to an organization, and every request is checked against your membership in it. Requests for another organization's data are answered exactly as if it didn't exist.",
   },
-  {
-    question: "Can I host it myself?",
-    answer: "Yes. The source is on GitHub, and it runs on the free tiers of Render, Vercel and Neon.",
-  },
+  ...(GITHUB_IS_PUBLIC
+    ? [
+        {
+          question: "Can I host it myself?",
+          answer: "Yes. The source is on GitHub, and it runs on the free tiers of Render, Vercel and Neon.",
+        },
+      ]
+    : []),
   {
     question: "What isn't built yet?",
     answer: "Self-service sign-up, team invites and billing. Accounts are created by the operator for now.",

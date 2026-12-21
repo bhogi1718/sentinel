@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Icon } from "@/components/ui/Icon";
 import { routes } from "@/lib/routes";
-import { GITHUB_URL } from "./plans";
+import { GITHUB_IS_PUBLIC, GITHUB_URL } from "./plans";
 import type { Plan } from "./plans";
 
 const CTA_CLASS =
@@ -40,9 +40,15 @@ export function PlanCard({ plan }: { plan: Plan }) {
         ))}
       </ul>
       {plan.cta === "contact" ? (
-        <a href={GITHUB_URL} target="_blank" rel="noreferrer" className={`${CTA_CLASS} ${ctaStyle}`}>
-          Get in touch
-        </a>
+        GITHUB_IS_PUBLIC ? (
+          <a href={GITHUB_URL} target="_blank" rel="noreferrer" className={`${CTA_CLASS} ${ctaStyle}`}>
+            Get in touch
+          </a>
+        ) : (
+          <button type="button" disabled className={`${CTA_CLASS} border border-outline-variant text-on-surface-variant`}>
+            Not available yet
+          </button>
+        )
       ) : (
         <Link to={routes.signup} className={`${CTA_CLASS} ${ctaStyle}`}>
           Get started free
