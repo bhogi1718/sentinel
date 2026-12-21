@@ -4,7 +4,7 @@ import { Icon } from "@/components/ui/Icon";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useAuth } from "@/features/auth/useAuth";
 import { routes } from "@/lib/routes";
-import { GITHUB_URL } from "./plans";
+import { GITHUB_IS_PUBLIC, GITHUB_URL } from "./plans";
 
 /// Scrolls to "#section" links (also when arriving from another page), and
 /// to the top on a plain page change.
@@ -47,14 +47,16 @@ function Header() {
           >
             Pricing
           </NavLink>
-          <a
-            href={GITHUB_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="hidden rounded-lg px-3 py-2 text-on-surface-variant hover:text-on-surface sm:block"
-          >
-            GitHub
-          </a>
+          {GITHUB_IS_PUBLIC && (
+            <a
+              href={GITHUB_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="hidden rounded-lg px-3 py-2 text-on-surface-variant hover:text-on-surface sm:block"
+            >
+              GitHub
+            </a>
+          )}
           <ThemeToggle />
           {!isLoading &&
             (isAuthenticated ? (
@@ -86,7 +88,7 @@ function Header() {
 function Footer() {
   return (
     <footer className="border-t border-outline-variant">
-      <div className="mx-auto grid max-w-6xl gap-8 px-margin-mobile py-12 sm:grid-cols-3 md:px-8">
+      <div className={`mx-auto grid max-w-6xl gap-8 px-margin-mobile py-12 md:px-8 ${GITHUB_IS_PUBLIC ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
         <div className="flex flex-col gap-2">
           <span className="text-body-md font-semibold text-on-surface">Sentinel</span>
           <p className="text-body-sm text-on-surface-variant">
@@ -99,20 +101,22 @@ function Footer() {
           <Link to={`${routes.home}#security`} className="text-on-surface-variant hover:text-on-surface">Security</Link>
           <Link to={routes.pricing} className="text-on-surface-variant hover:text-on-surface">Pricing</Link>
         </div>
-        <div className="flex flex-col gap-2 text-body-sm">
-          <span className="font-mono text-label-mono uppercase tracking-wider text-on-surface-variant">Project</span>
-          <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="text-on-surface-variant hover:text-on-surface">
-            Source on GitHub
-          </a>
-          <a
-            href={`${GITHUB_URL}/blob/main/docs/architecture/multi-tenant-core.md`}
-            target="_blank"
-            rel="noreferrer"
-            className="text-on-surface-variant hover:text-on-surface"
-          >
-            Architecture
-          </a>
-        </div>
+        {GITHUB_IS_PUBLIC && (
+          <div className="flex flex-col gap-2 text-body-sm">
+            <span className="font-mono text-label-mono uppercase tracking-wider text-on-surface-variant">Project</span>
+            <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="text-on-surface-variant hover:text-on-surface">
+              Source on GitHub
+            </a>
+            <a
+              href={`${GITHUB_URL}/blob/main/docs/architecture/multi-tenant-core.md`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-on-surface-variant hover:text-on-surface"
+            >
+              Architecture
+            </a>
+          </div>
+        )}
       </div>
       <p className="border-t border-outline-variant px-margin-mobile py-4 text-center text-body-sm text-on-surface-variant">
         Sentinel is a portfolio project. Pricing is illustrative and no payments are taken.

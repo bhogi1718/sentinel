@@ -8,7 +8,8 @@ export interface Plan {
   priceNote: string;
   tagline: string;
   highlights: string[];
-  /// "signup" goes to sign-up; "contact" to the project's GitHub.
+  /// "signup" goes to sign-up; "contact" to the project's GitHub
+  /// (shown as unavailable while the repository is private).
   cta: "signup" | "contact";
   featured?: boolean;
 }
@@ -62,3 +63,7 @@ export const COMPARISON: { feature: string; values: [string, string, string] }[]
 ];
 
 export const GITHUB_URL = "https://github.com/bhogi1718/sentinel";
+
+/// Whether the repository is public. While it isn't, every link to it would
+/// be a 404 for visitors, so the marketing pages leave them out.
+export const GITHUB_IS_PUBLIC: boolean = false;
