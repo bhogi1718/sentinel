@@ -4,7 +4,12 @@
 
 .DESCRIPTION
     Must be run from an elevated (Administrator) PowerShell prompt.
-    Always rebuilds the release binary from the current source tree, then
+
+    Two ways to run it. From a release download (the folder holds
+    sentinel-agent.exe and sentinel-agent-helper.exe next to this script)
+    it installs those as they are and needs no Rust or C++ tools. From a
+    source checkout (agent\scripts) it always rebuilds the release binary
+    from the current source tree first. In both cases it then
     registers it as a Windows Service that auto-starts on boot, configures
     automatic restart on failure, and starts it immediately.
 
@@ -22,6 +27,10 @@
 
 .EXAMPLE
     .\scripts\install-service.ps1 -PairingCode K7QM-3XRP -ServerUrl https://your-backend.onrender.com
+
+.EXAMPLE
+    # From the unzipped release folder:
+    .\install-service.ps1 -PairingCode K7QM-3XRP -ServerUrl https://your-backend.onrender.com
 #>
 
 param(
@@ -51,6 +60,15 @@ $ExePath = Join-Path $ReleaseDir "sentinel-agent.exe"
 $HelperExePath = Join-Path $ReleaseDir "sentinel-agent-helper.exe"
 $ConfigSource = Join-Path $AgentDir "agent.toml"
 $ConfigDest = Join-Path $ReleaseDir "agent.toml"
+
+# A release download keeps the binaries next to this script; a source
+# checkout keeps them in target\release after a build.
+$Prebuilt = (Test-Path (Join-Path $PSScriptRoot "sentinel-agent.exe")) -and (Test-Path (Join-Path $PSScriptRoot "sentinel-agent-helper.exe"))
+if ($Prebuilt) {
+    $ExePath = Join-Path $PSScriptRoot "sentinel-agent.exe"
+    $HelperExePath = Join-Path $PSScriptRoot "sentinel-agent-helper.exe"
+    $ConfigSource = Join-Path $PSScriptRoot "agent.toml"
+}
 $InstallDir = Join-Path $env:ProgramFiles "Sentinel Agent"
 $InstalledExePath = Join-Path $InstallDir "sentinel-agent.exe"
 $InstalledHelperExePath = Join-Path $InstallDir "sentinel-agent-helper.exe"
@@ -120,16 +138,20 @@ Get-Process -Name "sentinel-agent-helper" -ErrorAction SilentlyContinue |
     Where-Object { $_.Path -and $_.Path -notlike "$InstallDir*" } |
     Stop-Process -Force
 
-Write-Host "Building release binaries..." -ForegroundColor Yellow
-Push-Location $AgentDir
-cargo build --release
-$buildExitCode = $LASTEXITCODE
-Pop-Location
-# A failed build leaves any previous binary in place, so checking only that
-# the exe exists would quietly install that stale one.
-if ($buildExitCode -ne 0) {
-    Write-Error "cargo build failed (exit code $buildExitCode) - nothing was installed. See the compiler output above."
-    exit 1
+if ($Prebuilt) {
+    Write-Host "Installing the prebuilt binaries from $PSScriptRoot (no build needed)." -ForegroundColor Yellow
+} else {
+    Write-Host "Building release binaries..." -ForegroundColor Yellow
+    Push-Location $AgentDir
+    cargo build --release
+    $buildExitCode = $LASTEXITCODE
+    Pop-Location
+    # A failed build leaves any previous binary in place, so checking only that
+    # the exe exists would quietly install that stale one.
+    if ($buildExitCode -ne 0) {
+        Write-Error "cargo build failed (exit code $buildExitCode) - nothing was installed. See the compiler output above."
+        exit 1
+    }
 }
 if (-not (Test-Path $ExePath)) {
     Write-Error "Build did not produce $ExePath"
@@ -153,8 +175,10 @@ if ($PairingCode) {
 
 Remove-InstalledAgent
 
-Copy-Item $ConfigSource $ConfigDest -Force
-Write-Host "Copied agent.toml to $ConfigDest" -ForegroundColor Green
+if (-not $Prebuilt) {
+    Copy-Item $ConfigSource $ConfigDest -Force
+    Write-Host "Copied agent.toml to $ConfigDest" -ForegroundColor Green
+}
 
 # The service runs as LocalSystem, so its exe must live where only
 # administrators can write - otherwise anything running as the logged-in
