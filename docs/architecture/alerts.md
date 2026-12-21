@@ -9,3 +9,7 @@ A rule says "tell me when this happens"; an alert is one occurrence of it on one
 - **A load alert also resolves when readings stop** (the laptop went offline), since there is nothing left to be over the limit. Pair it with an offline rule to hear about that.
 - **Permissions:** `alerts:view` (everyone) lists rules and alerts; `alerts:manage` (admins and owners) creates, changes and deletes rules and acknowledges alerts. The public demo cannot change rules.
 - **API:** under `/api/orgs/:orgId/alerts`: `GET /?state=open|resolved|all`, `POST /:alertId/acknowledge`, `GET|POST /rules`, `PATCH|DELETE /rules/:ruleId`.
+
+## Console
+
+**Alerts** in the navigation (everyone can look, admins and owners can change things): open alerts with Acknowledge, a switch to see resolved ones, and the rules with an Add rule form, turn on/off and delete. The list refreshes every 30 seconds.

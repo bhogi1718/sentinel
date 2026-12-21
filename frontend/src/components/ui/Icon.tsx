@@ -1,6 +1,7 @@
 export type IconName =
   | "dashboard"
   | "notifications"
+  | "warning"
   | "laptop_mac"
   | "folder"
   | "terminal"

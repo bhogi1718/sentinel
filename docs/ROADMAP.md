@@ -25,8 +25,8 @@ What's left to build, in order. Each module gets its architecture agreed first, 
 ### 2. Metrics history and alerts
 
 - [x] Store CPU, memory, disk and battery history in batches, with charts (7 days, charted on the device page)
-- [ ] Alert rules, such as disk over 90% or offline for 10 minutes
-- [ ] Alert states: firing, acknowledged, resolved
+- [x] Alert rules, such as disk over 90% or offline for 10 minutes (Alerts page)
+- [x] Alert states: firing, acknowledged, resolved
 
 ### 3. More alert channels
 
