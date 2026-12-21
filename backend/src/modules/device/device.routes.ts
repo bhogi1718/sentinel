@@ -10,6 +10,7 @@ import { commandController } from "../command/command.controller";
 import { createCommandSchema, listCommandsSchema } from "../command/command.validation";
 import { fileController } from "../file/file.controller";
 import { downloadFileQuerySchema, downloadTicketBodySchema, listFilesQuerySchema } from "../file/file.validation";
+import { inventoryController } from "../inventory/inventory.controller";
 import { metricsController } from "../metrics/metrics.controller";
 import { metricsHistorySchema } from "../metrics/metrics.validation";
 import { processController } from "../process/process.controller";
@@ -61,6 +62,7 @@ deviceScopedRouter.get(
   asyncHandler(fileController.list),
 );
 deviceScopedRouter.get("/metrics", requirePermission("devices:view"), asyncHandler(metricsController.get));
+deviceScopedRouter.get("/inventory", requirePermission("devices:view"), asyncHandler(inventoryController.forDevice));
 deviceScopedRouter.get(
   "/metrics/history",
   requirePermission("devices:view"),

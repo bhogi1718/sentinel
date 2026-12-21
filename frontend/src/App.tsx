@@ -38,6 +38,11 @@ const AlertsPage = lazy(() =>
     default: m.AlertsPage,
   })),
 );
+const ProgramsPage = lazy(() =>
+  import("@/features/programs/ProgramsPage").then((m) => ({
+    default: m.ProgramsPage,
+  })),
+);
 const AuditLogPage = lazy(() =>
   import("@/features/audit/AuditLogPage").then((m) => ({
     default: m.AuditLogPage,
@@ -133,6 +138,7 @@ export function App() {
               </Route>
               <Route path="events" element={<EventsPage />} />
               <Route path="alerts" element={<AlertsPage />} />
+              <Route path="programs" element={<ProgramsPage />} />
               <Route
                 path="audit"
                 element={

@@ -9,6 +9,8 @@ import { eventService } from "../../modules/event/event.service";
 import { reportEventSchema } from "../../modules/event/event.validation";
 import { fileService } from "../../modules/file/file.service";
 import { fileListErrorSchema, fileListResponseSchema } from "../../modules/file/file.validation";
+import { inventoryService } from "../../modules/inventory/inventory.service";
+import { inventoryReportSchema } from "../../modules/inventory/inventory.validation";
 import { metricsService } from "../../modules/metrics/metrics.service";
 import { metricsResponseSchema } from "../../modules/metrics/metrics.validation";
 import { processService } from "../../modules/process/process.service";
@@ -120,6 +122,17 @@ export function registerAgentNamespace(io: SocketIOServer): void {
           });
         }
       })();
+    });
+
+    socket.on("inventory:report", (payload: unknown) => {
+      const parsed = inventoryReportSchema.safeParse(payload);
+      if (!parsed.success) {
+        logger.error(`Received malformed inventory:report from device ${device.id}`);
+        return;
+      }
+      inventoryService.record(device, parsed.data).catch((err: unknown) => {
+        logger.error(`Failed to store inventory for device ${device.id}`, { error: err instanceof Error ? err.message : err });
+      });
     });
 
     socket.on("metrics:response", (payload: unknown) => {
