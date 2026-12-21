@@ -95,6 +95,14 @@ describe("authService.login", () => {
     await expect(authService.login("missing@example.com", "password")).rejects.toThrow(ApiError);
   });
 
+  it("still spends a password hash comparison when the user does not exist", async () => {
+    mockedRepo.findUserByEmail.mockResolvedValue(null);
+
+    await expect(authService.login("missing@example.com", "password")).rejects.toThrow(ApiError);
+
+    expect(mockedBcrypt.compare).toHaveBeenCalledOnce();
+  });
+
   it("throws unauthorized when the password does not match", async () => {
     mockedRepo.findUserByEmail.mockResolvedValue({
       id: "user-1",

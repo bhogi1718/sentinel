@@ -167,8 +167,10 @@ mod lock {
                 .chain(std::iter::once(0))
                 .collect();
 
-            let mut startup_info = STARTUPINFOW::default();
-            startup_info.cb = std::mem::size_of::<STARTUPINFOW>() as u32;
+            let startup_info = STARTUPINFOW {
+                cb: std::mem::size_of::<STARTUPINFOW>() as u32,
+                ..Default::default()
+            };
             let mut process_info = PROCESS_INFORMATION::default();
 
             let result = CreateProcessAsUserW(

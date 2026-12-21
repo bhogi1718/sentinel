@@ -3,7 +3,7 @@ import { z } from "zod";
 
 export const reportEventSchema = z.object({
   type: z.nativeEnum(EventType),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
   occurredAt: z.string().datetime().optional(),
 });
 

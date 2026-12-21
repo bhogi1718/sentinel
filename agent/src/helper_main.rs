@@ -17,6 +17,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod annotation_overlay;
+// Shared by both binaries; each uses only its half.
+#[allow(dead_code)]
 mod helper_ipc;
 mod video_sender;
 mod processes {

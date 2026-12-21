@@ -146,7 +146,7 @@ unsafe fn capture_region_rgb(x: i32, y: i32, width: i32, height: i32) -> Result<
 
     // GDI's 32-bit DIB format is BGRX, not RGB - swap in place before
     // handing off to the PNG encoder, which expects RGB byte order.
-    for pixel in pixels.chunks_exact_mut(4) {
+    for pixel in pixels.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
     }
 

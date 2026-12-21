@@ -52,7 +52,7 @@ The engineering fundamentals are good for a one-person project: clean layering, 
 - The device token sits in plaintext in `agent.toml`, and the agent runs as LocalSystem. Store it with DPAPI or the Windows credential store.
 - `.env` secrets are shared between dev and prod per earlier notes; separate them.
 
-**H6. No lockout and weak abuse controls.** Rate limiting is per-IP and in-memory (10 auth attempts per 15 minutes). There is no per-account lockout, no 2FA, no email verification, no password reset (a deliberate single-admin choice that does not survive SaaS). Login returns early when the email is unknown but runs bcrypt when it is known, so response time reveals which emails are registered (`auth.service.ts`).
+**H6. No lockout and weak abuse controls.** Rate limiting is per-IP and in-memory (10 auth attempts per 15 minutes). There is no per-account lockout, no 2FA, no email verification, no password reset (a deliberate single-admin choice that does not survive SaaS). Login used to return early when the email was unknown, so response time revealed which emails are registered *(fixed 2026-12-22: it now spends a hash comparison either way)*.
 
 **H7. No authorization model.** One role. SaaS needs organization owner/admin/member/viewer, and per-command permissions (a viewer should not be able to shut down a machine).
 
@@ -62,11 +62,11 @@ The engineering fundamentals are good for a one-person project: clean layering, 
 
 ## Medium
 
-- **M1. Dependency vulnerabilities.** Backend `npm audit --omit=dev`: 8 (2 critical, 3 high, 3 moderate), all through `bcrypt` to `@mapbox/node-pre-gyp` to `tar`; install-time rather than runtime-reachable, and `npm audit fix` reports a fix. Frontend: 3 high (axios, react-router-dom). Run the fixes and turn on Dependabot.
+- **M1. Dependency vulnerabilities.** *(Fixed 2026-12-22: backend and frontend audit at 0, and CI now fails on high advisories.)* Backend `npm audit --omit=dev`: 8 (2 critical, 3 high, 3 moderate), all through `bcrypt` to `@mapbox/node-pre-gyp` to `tar`; install-time rather than runtime-reachable, and `npm audit fix` reports a fix. Frontend: 3 high (axios, react-router-dom). Run the fixes and turn on Dependabot.
 - **M2. One 50 MB message cap for everyone.** `maxHttpBufferSize` is 50 MB on all connections, including dashboards. In a multi-tenant system a malicious or buggy client can force large allocations; give agents and dashboards separate limits and per-tenant quotas.
 - **M3. Request IDs are not bound to a device.** Responses are matched by `requestId` alone (`resolveResponse`, `handleDownloadChunk`). Any connected agent that learned a UUID could answer another tenant's request. Bind each pending request to the device (and tenant) that was asked.
 - **M4. Download cleanup.** `fileController.download` does not stop the agent when the browser disconnects early (no `req.on("close")`), so the pending entry waits for its timeout. `Content-Disposition` wraps `encodeURIComponent` output in `filename="..."`, which gives wrong names for non-ASCII; use `filename*=UTF-8''...`.
-- **M5. `/health` only returns "ok"**; it does not check the database, so Render will route traffic to an instance that cannot reach Neon.
+- **M5. `/health` only returns "ok"** *(Fixed 2026-12-22: it now queries the database and returns 503 when unreachable.)*; it does not check the database, so Render will route traffic to an instance that cannot reach Neon.
 - **M6. Logging.** Winston writes to files on a host with an ephemeral disk. Log structured JSON to stdout and ship to a log service; add request IDs and error tracking (Sentry).
 - **M7. Agent distribution.** No code signing, no MSI installer, no auto-update, Windows only. A signed installer and update channel are table stakes; an unsigned binary that does remote control will be flagged by SmartScreen and antivirus.
 - **M8. Data lifecycle.** Events are kept forever. No retention policy, no export, no account/device deletion cascade story, no GDPR/CCPA tooling. (Positive: screenshots and frames are relayed, not stored, which is a good privacy default to keep.)

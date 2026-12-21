@@ -64,25 +64,19 @@ jobs:
       - run: cargo build --release
       # Release too: libwebrtc takes minutes to build, once is enough.
       - run: cargo test --release
-      # Reported, not yet blocking: five existing lints (dead code in the
-      # helper binary, one field-reassign). Making this blocking is a
-      # follow-up once they are fixed.
-      - run: cargo clippy --release --all-targets
-        continue-on-error: true
+      - run: cargo clippy --release --all-targets -- -D warnings
 
   dependency-audit:
     name: Dependency audit (production dependencies)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # Reported, not yet blocking: the backend has known advisories in
-      # bcrypt's install-time tooling (see PRODUCT_AUDIT.md, M1). Make this
-      # blocking once they are resolved.
       - name: Backend
         working-directory: backend
         run: npm ci --omit=dev && npm audit --omit=dev --audit-level=high
-        continue-on-error: true
       - name: Frontend
         working-directory: frontend
         run: npm ci --omit=dev && npm audit --omit=dev --audit-level=high
-        continue-on-error: true
+      - name: Agent (Rust)
+        working-directory: agent
+        run: cargo install cargo-audit --locked && cargo audit

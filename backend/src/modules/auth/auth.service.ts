@@ -30,6 +30,11 @@ const JWT_ALGORITHM = "HS256" as const;
 // later password change should cost the same to brute-force.
 const BCRYPT_COST = 12;
 
+// Compared against when the email is unknown, so a login takes as long
+// whether or not the account exists. A throwaway hash at BCRYPT_COST, of a
+// random value nobody has.
+const UNKNOWN_USER_HASH = "$2b$12$gToyw.U.iQO/lLdoBpc.yOujQfe1AQXH8kJ6u85myuoQcuAr702sa";
+
 function isJwtAccessPayload(payload: unknown): payload is JwtAccessPayload {
   return (
     typeof payload === "object" &&
@@ -121,6 +126,7 @@ export const authService = {
   async login(email: string, password: string): Promise<AuthTokens> {
     const user = await authRepository.findUserByEmail(email);
     if (!user) {
+      await bcrypt.compare(password, UNKNOWN_USER_HASH);
       throw ApiError.unauthorized("Invalid email or password");
     }
 
