@@ -9,7 +9,7 @@
 // It only paints shapes it is told to paint, and auto-clears itself if no
 // update arrives for a while.
 //
-// Same threading model as stream_indicator: one dedicated thread owns the
+// One dedicated thread owns the
 // window and its message loop. The pipe handler updates a shared shape list
 // and pokes the window to repaint.
 

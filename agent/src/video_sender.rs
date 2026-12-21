@@ -24,7 +24,6 @@ use libwebrtc::prelude::*;
 use libwebrtc::video_source::native::NativeVideoSource;
 
 use crate::helper_ipc::WireIceServer;
-use crate::stream_indicator;
 
 /// Each viewer's video is encoded separately on this laptop's processor.
 pub const MAX_VIEWS: usize = 4;
@@ -297,8 +296,6 @@ fn capture_until(source: &NativeVideoSource, stop: &AtomicBool) -> Result<(), St
     let interval = Duration::from_secs(1) / FRAMES_PER_SECOND;
     let mut next = Instant::now();
     while !stop.load(Ordering::Relaxed) {
-        // Keeps the "being viewed" banner up for as long as video is sent.
-        stream_indicator::notify_active();
         capturer.capture_frame();
         if failed.load(Ordering::Relaxed) {
             return Err("the capturer reported a permanent error".into());

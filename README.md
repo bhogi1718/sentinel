@@ -14,7 +14,6 @@ A **Rust agent** runs as a Windows Service and streams live system state to a **
 
 - **Live device status:** online/offline tracking, CPU, RAM and disk metrics, and a real-time event feed (boot, lock/unlock, sleep/wake, network, battery)
 - **Live screen view:** watch the laptop's whole screen as live video, at full resolution and up to 30 frames a second, straight from the laptop to your browser (WebRTC). Falls back to a slower relayed view where a direct connection isn't possible. View-only: it cannot click or type. ([how it works](docs/architecture/live-view.md))
-- **"Being viewed" banner:** while a live view is running, the laptop shows an always-on-top notice that its screen is being viewed. It can't be turned off.
 - **Annotation:** freeze a frame and draw on it (pen, arrow, box, highlight, colours, undo), save it as a PNG, or mirror the drawing onto the laptop's screen as a click-through overlay
 - **Remote commands:** lock, restart, shutdown, sleep, log off, and kill individual processes
 - **File browser:** browse and download files from the laptop, with in-folder search
@@ -60,7 +59,7 @@ See [Deployment](#deployment) for how the hosted pieces are set up.
 1. The dashboard asks the backend to watch. The backend checks that you may, and passes the connection details between your browser and the agent.
 2. The agent's per-session helper captures the whole desktop and sends it as encrypted video straight to your browser, or through a relay if the network needs one. The video doesn't go through the backend.
 3. If video can't connect, the dashboard falls back to JPEG pictures relayed through the backend, roughly two a second.
-4. Stopping the view, closing the tab, losing access or the agent losing contact with the backend ends it. The "being viewed" banner hides a couple of seconds later.
+4. Stopping the view, closing the tab, losing access or the agent losing contact with the backend ends it.
 
 The full design, including how a view is cut off when the backend isn't carrying the video, is in [docs/architecture/live-view.md](docs/architecture/live-view.md).
 

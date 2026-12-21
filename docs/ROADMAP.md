@@ -69,7 +69,7 @@ Runs code remotely, so it needs module 1 first.
 ## Product and quality
 
 - [x] Live view as real video, straight from the laptop ([design](architecture/live-view.md))
-- [x] "Being viewed" banner always on, not configurable
+- [x] ~~"Being viewed" banner always on~~ - removed at the owner's request (2026-12-21); the live view is unattended-access, like other RMM tools. Operators must own or have consent for monitored devices (needs a Terms of Service).
 - [ ] Onboarding and team pages
 - [ ] Playwright end-to-end tests; make clippy block CI
 - [ ] Readiness endpoint that checks the database, separate from `/health`

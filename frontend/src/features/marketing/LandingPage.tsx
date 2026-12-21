@@ -63,7 +63,7 @@ const SECURITY: { icon: IconName; title: string; body: string }[] = [
   {
     icon: "visibility",
     title: "Visible to the person at the laptop",
-    body: "The live view is view-only, and an on-screen banner always tells the person at the laptop while their screen is being viewed.",
+    body: "The live view is view-only, and every view is written to an append-only audit log: who watched, which device and when.",
   },
   {
     icon: "lock",
@@ -83,7 +83,7 @@ const FAQ: { question: string; answer: string }[] = [
   },
   {
     question: "What does the person at the laptop see?",
-    answer: "An on-screen banner for as long as their screen is being viewed. It can't be turned off, and the live view can't click or type.",
+answer: "The live view is view-only - it can't click or type - and every view is recorded in the audit log. Install it only on devices you own or are allowed to monitor.",
   },
   {
     question: "How is my data kept separate from other customers'?",

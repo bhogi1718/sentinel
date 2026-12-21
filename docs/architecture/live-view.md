@@ -46,7 +46,7 @@ A dashboard's connection ends when its access token expires, every 15 minutes, a
 ## Safety
 
 - **View-only by construction.** The laptop's one track is outgoing and it never opens a data channel, so the connection can't carry input to the laptop.
-- **Always visible.** The "being viewed" banner is up whenever a picture is being sent, and can't be turned off. (`show_view_indicator` was removed; a leftover setting is ignored.)
+- **No on-screen indicator.** The live view runs without a banner on the laptop, the way unattended-access RMM tools do. Because of that, whoever runs Sentinel must own the devices or have the consent of the people using them; that belongs in the Terms of Service before this is offered to anyone else. (The earlier mandatory "being viewed" banner was removed at the owner's request; `show_view_indicator` in `agent.toml` is ignored.)
 - **Authorized like every other look at a screen:** membership, `screen:view` (Owners and Admins) and the device's organization, checked for both messages and re-checked while watching.
 - **Audited.** One start and one end per viewer. Switching between video and frames is one viewing. A video attempt that fails isn't an entry of its own; the frames that follow it are.
 - **IP addresses.** A direct connection shows the laptop and the viewer's browser each other's IP address, as in most video calls.
