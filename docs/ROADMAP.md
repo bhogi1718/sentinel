@@ -20,7 +20,7 @@ What's left to build, in order. Each module gets its architecture agreed first, 
 - [x] Login lockout per account, and the same response time for unknown emails
 - [x] Single-use download links instead of an access token in the URL
 - [x] Encrypt the stored Telegram token (AES-256-GCM)
-- [ ] Encrypt the agent's token on the laptop (DPAPI)
+- [x] Encrypt the agent's token on the laptop (DPAPI, machine key)
 
 ### 2. Metrics history and alerts
 
