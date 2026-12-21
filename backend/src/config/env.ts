@@ -22,6 +22,12 @@ const envSchema = z.object({
 
   DEVICE_NAME: z.string().min(1).optional(),
 
+  // Cloudflare TURN relay for live video (see docs/architecture/live-view.md).
+  // Optional: without it video still works wherever the laptop and the
+  // viewer can reach each other directly, and falls back to frames elsewhere.
+  CLOUDFLARE_TURN_KEY_ID: z.string().min(1).optional(),
+  CLOUDFLARE_TURN_API_TOKEN: z.string().min(1).optional(),
+
   // Public demo (see docs/architecture/demo-mode.md): runs a simulated
   // device inside this process and lets anyone open a demo session. Off
   // unless explicitly enabled.

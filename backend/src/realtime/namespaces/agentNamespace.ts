@@ -16,12 +16,15 @@ import { processListResponseSchema } from "../../modules/process/process.validat
 import { screenshotService } from "../../modules/screenshot/screenshot.service";
 import { screenshotErrorSchema } from "../../modules/screenshot/screenshot.validation";
 import { streamService } from "../../modules/stream/stream.service";
+import { videoAnswerSchema } from "../../modules/stream/stream.validation";
 import { presence } from "../presence";
 import { deviceRoom } from "../rooms";
 import { broadcastDeviceStatus } from "../socket";
 
 export interface AgentSocketData {
   deviceId?: string;
+  /// Whether this agent can send live video (see stream.service.ts).
+  supportsVideo?: boolean;
 }
 
 type AgentSocket = Socket<DefaultEventsMap, DefaultEventsMap, DefaultEventsMap, AgentSocketData> & {
@@ -63,6 +66,8 @@ export function registerAgentNamespace(io: SocketIOServer): void {
     const device = socket.device!;
     logger.info(`Agent connected: ${device.name} (${device.id})`);
     socket.data.deviceId = device.id;
+    const capabilities: unknown = socket.handshake.auth?.capabilities;
+    socket.data.supportsVideo = Array.isArray(capabilities) && capabilities.includes("video");
     presence.connected(device.id, socket.id);
     // Requests to this agent are addressed to its device room (see
     // findAgentSocket). Joining the in-memory adapter's room is synchronous,
@@ -223,6 +228,15 @@ export function registerAgentNamespace(io: SocketIOServer): void {
         return;
       }
       streamService.handleAgentFrame(device.id, framed);
+    });
+
+    socket.on("video:answer", (payload: unknown) => {
+      const parsed = videoAnswerSchema.safeParse(payload);
+      if (!parsed.success) {
+        logger.error(`Received malformed video:answer from device ${device.id}`);
+        return;
+      }
+      streamService.resolveVideoAnswer(device.id, parsed.data);
     });
 
     socket.on("disconnect", () => {

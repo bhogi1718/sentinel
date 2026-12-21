@@ -3,7 +3,6 @@ use windows::Win32::Graphics::Gdi::{
     BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDC, GetDIBits, ReleaseDC,
     SelectObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, SRCCOPY,
 };
-use windows::Win32::UI::HiDpi::{SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2};
 use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN};
 
 /// Captures the full virtual screen as raw RGBA pixels plus its dimensions.
@@ -16,13 +15,7 @@ use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_CXVIRTUALSCRE
 /// constraint applied to window enumeration). This is why capture lives in
 /// the per-session helper rather than the main service.
 fn capture_virtual_screen_rgba() -> Result<(u32, u32, Vec<u8>), String> {
-    // Without this, GDI calls made from a process that hasn't opted into
-    // per-monitor DPI awareness capture at a DPI-virtualized (scaled, often
-    // blurry) resolution rather than the monitors' real pixel dimensions.
-    unsafe {
-        let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-    }
-
+    // These are real pixels because the process is DPI-aware (see main).
     let (x, y, width, height) = unsafe {
         (
             GetSystemMetrics(SM_XVIRTUALSCREEN),

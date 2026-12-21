@@ -63,7 +63,7 @@ const SECURITY: { icon: IconName; title: string; body: string }[] = [
   {
     icon: "visibility",
     title: "Visible to the person at the laptop",
-    body: "The live view is view-only, and by default an on-screen banner tells the person at the laptop while their screen is being viewed.",
+    body: "The live view is view-only, and an on-screen banner always tells the person at the laptop while their screen is being viewed.",
   },
   {
     icon: "lock",
@@ -83,7 +83,7 @@ const FAQ: { question: string; answer: string }[] = [
   },
   {
     question: "What does the person at the laptop see?",
-    answer: "By default, an on-screen banner while their screen is being viewed. The live view can't click or type.",
+    answer: "An on-screen banner for as long as their screen is being viewed. It can't be turned off, and the live view can't click or type.",
   },
   {
     question: "How is my data kept separate from other customers'?",

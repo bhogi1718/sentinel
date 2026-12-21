@@ -1,0 +1,91 @@
+# Roadmap
+
+What's left to build, in order. Each module gets its architecture agreed first, then ships on its own branch and pull request. Last reviewed 2026-12-21 against Tactical RMM, MeshCentral, Beszel, Fleet and Prey.
+
+## Quick fixes
+
+- [ ] README: remove "there is no sign-up" (sign-up shipped with accounts)
+- [ ] GitHub description: drop "single-owner"
+- [ ] Add a `LICENSE` (OSI-approved, also needed for free code signing)
+- [ ] Turn on Dependabot alerts
+- [ ] Work through the open Dependabot pull requests; Prisma 5 to 7 is its own migration
+- [ ] Delete old commands and events, so the pricing page's 7- and 90-day history is true
+
+## Modules
+
+### 1. Account security
+
+- [ ] Refresh token in an httpOnly cookie instead of `localStorage`
+- [ ] Two-factor sign-in (authenticator app, recovery codes)
+- [ ] Login lockout per account, and the same response time whether or not an email is registered
+- [ ] Single-use download links instead of an access token in the URL
+- [ ] Encrypt the stored Telegram token, and the agent's token on the laptop (DPAPI)
+
+### 2. Metrics history and alerts
+
+- [ ] Store CPU, memory, disk and battery history in batches, with charts
+- [ ] Alert rules, such as disk over 90% or offline for 10 minutes
+- [ ] Alert states: firing, acknowledged, resolved
+
+### 3. More alert channels
+
+- [ ] Webhooks, including Discord
+- [ ] Email, through a provider with a web API
+- [ ] Phone push (installable web app)
+- [ ] Per-person preferences and quiet hours
+- [ ] Password reset and email verification, once email exists
+
+### 4. Prebuilt agent
+
+- [ ] Build the agent in CI and publish it on GitHub Releases with checksums
+- [ ] Installer that needs no Rust or C++ tools
+- [ ] Code signing, when the project qualifies
+- [ ] Agent version shown in the dashboard, then updates
+
+### 5. Hardware and software inventory
+
+- [ ] Model, serial number, CPU, memory, disks and Windows version
+- [ ] Installed programs, with search across the organization
+
+### 6. Windows services and event log
+
+- [ ] List services; start, stop and restart them (Admins and Owners, audited)
+- [ ] Read-only Windows event log viewer with filters
+
+### 7. Lost mode
+
+- [ ] Mark a laptop missing: lock it and show a message with contact details
+- [ ] Record its location while it is missing, and only then
+- [ ] Alert when a missing laptop comes online
+
+### 8. Saved scripts and schedules
+
+Runs code remotely, so it needs module 1 first.
+
+- [ ] Saved PowerShell scripts with captured output
+- [ ] Schedules
+- [ ] A separate permission, and a full audit trail
+
+## Product and quality
+
+- [x] Live view as real video, straight from the laptop ([design](architecture/live-view.md))
+- [x] "Being viewed" banner always on, not configurable
+- [ ] Onboarding and team pages
+- [ ] Playwright end-to-end tests; make clippy block CI
+- [ ] Readiness endpoint that checks the database, separate from `/health`
+- [ ] Shared state (Redis or similar) so more than one backend instance can run
+- [ ] Docs: demo GIF, diagrams, threat model, API reference
+
+## Needs a decision
+
+- **Remote mouse and keyboard control.** Only after module 1, and with consent on the laptop for each session.
+
+## Not now
+
+Patch management, remote wipe, SSO, and macOS or Linux agents: a lot of work or risk for a portfolio project.
+
+## Free-tier limits to design around
+
+- **Neon:** 100 compute-hours a month, and it sleeps after 5 idle minutes. Frequent writes or a health check that queries the database would keep it awake and use that up. Batch metrics, and never point the uptime monitor at an endpoint that touches the database.
+- **Render:** outbound email ports (25, 465, 587) are blocked, disks are temporary, and there is one instance.
+- **SignPath (free signing):** needs an open-source licence, an already released project and a verifiable reputation.

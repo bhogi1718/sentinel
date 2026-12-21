@@ -114,8 +114,8 @@ afterEach(() => {
 });
 
 /// A connected client that records every event it receives, by name.
-async function client(namespace: "/dashboard" | "/agent", token: string) {
-  const socket = connect(`${url}${namespace}`, { auth: { token }, transports: ["websocket"], forceNew: true });
+async function client(namespace: "/dashboard" | "/agent", token: string, auth: Record<string, unknown> = {}) {
+  const socket = connect(`${url}${namespace}`, { auth: { token, ...auth }, transports: ["websocket"], forceNew: true });
   clients.push(socket);
   const received: Record<string, unknown[]> = {};
   socket.onAny((event: string, ...args: unknown[]) => {
@@ -131,6 +131,15 @@ async function client(namespace: "/dashboard" | "/agent", token: string) {
 const dashboard = (user: { id: string; email: string }, tokenLifetimeSeconds?: number) =>
   client("/dashboard", accessTokenFor(user, tokenLifetimeSeconds));
 const agent = (token: string) => client("/agent", token);
+
+/// An agent that can send video and answers every offer at once.
+async function videoAgent(token: string) {
+  const connected = await client("/agent", token, { capabilities: ["video"] });
+  connected.socket.on("video:offer", ({ viewId }: { viewId: string }) => {
+    connected.socket.emit("video:answer", { viewId, sdp: "v=0 answer" });
+  });
+  return connected;
+}
 
 /// Lets in-flight messages arrive before asserting that something did NOT.
 const settle = () => new Promise((resolve) => setTimeout(resolve, 150));
@@ -244,6 +253,41 @@ describe("agent replies only count for the device that was asked", () => {
   });
 });
 
+describe("live video is authorized like every other look at a screen", () => {
+  it("refuses another organization's device, and a member who may not view screens", async () => {
+    const agentA = await videoAgent("token-a");
+    memberships["user-viewer"] = [{ orgId: ORG_A, role: "VIEWER" }];
+    const bob = await dashboard(BOB);
+    const viewer = await dashboard({ id: "user-viewer", email: "viewer@a.example" });
+
+    for (const [who, orgId] of [[bob, ORG_A], [bob, ORG_B], [viewer, ORG_A]] as const) {
+      const target = { orgId, deviceId: DEVICE_A.id };
+      expect(await who.socket.emitWithAck("video:config", target)).toMatchObject({ success: false });
+      expect(await who.socket.emitWithAck("video:start", { ...target, sdp: "v=0 offer" })).toMatchObject({ success: false });
+    }
+    await settle();
+    expect(agentA.received["video:offer"]).toBeUndefined();
+  });
+
+  it("tells a viewer right away when the device's agent can't send video", async () => {
+    await agent("token-a");
+    const alice = await dashboard(ALICE);
+    expect(await alice.socket.emitWithAck("video:config", { orgId: ORG_A, deviceId: DEVICE_A.id })).toEqual({
+      success: false,
+      error: "This device's agent can't send video",
+    });
+  });
+
+  it("refuses something that isn't a connection offer", async () => {
+    await videoAgent("token-a");
+    const alice = await dashboard(ALICE);
+    const target = { orgId: ORG_A, deviceId: DEVICE_A.id };
+    for (const sdp of ["hello", "", `v=0${"x".repeat(40_000)}`]) {
+      expect(await alice.socket.emitWithAck("video:start", { ...target, sdp })).toMatchObject({ success: false });
+    }
+  });
+});
+
 describe("access is re-checked while connected", () => {
   it("stops delivering an organization's updates once the member is removed from it", async () => {
     const carol = await dashboard(CAROL);
@@ -291,6 +335,44 @@ describe("access is re-checked while connected", () => {
 
     expect(alice.received["stream:frame"]).toHaveLength(1);
     expect(agentA.received["stream:stop"]).toHaveLength(1);
+  });
+
+  it("closes a viewer's video on the laptop when they lose permission to watch", async () => {
+    const agentA = await videoAgent("token-a");
+    const alice = await dashboard(ALICE);
+    const target = { orgId: ORG_A, deviceId: DEVICE_A.id };
+    expect(await alice.socket.emitWithAck("video:start", { ...target, sdp: "v=0 offer" })).toEqual({ success: true, sdp: "v=0 answer" });
+    const [{ viewId }] = agentA.received["video:offer"] as { viewId: string }[];
+
+    memberships[ALICE.id] = [{ orgId: ORG_A, role: "VIEWER" }];
+    await resyncDashboardSockets(ALICE.id);
+    await settle();
+
+    expect(agentA.received["video:stop"]).toEqual([{ viewId }]);
+  });
+
+  it("closes a viewer's video on the laptop when their dashboard closes", async () => {
+    const agentA = await videoAgent("token-a");
+    const alice = await dashboard(ALICE);
+    await alice.socket.emitWithAck("video:start", { orgId: ORG_A, deviceId: DEVICE_A.id, sdp: "v=0 offer" });
+
+    alice.socket.disconnect();
+
+    await vi.waitFor(() => expect(agentA.received["video:stop"]).toHaveLength(1));
+  });
+
+  it("doesn't leave video running for a dashboard that closed while it was starting", async () => {
+    const agentA = await client("/agent", "token-a", { capabilities: ["video"] });
+    const alice = await dashboard(ALICE);
+    alice.socket.emit("video:start", { orgId: ORG_A, deviceId: DEVICE_A.id, sdp: "v=0 offer" });
+    await vi.waitFor(() => expect(agentA.received["video:offer"]).toHaveLength(1));
+    const [{ viewId }] = agentA.received["video:offer"] as { viewId: string }[];
+
+    alice.socket.disconnect();
+    await settle();
+    agentA.socket.emit("video:answer", { viewId, sdp: "v=0 answer" });
+
+    await vi.waitFor(() => expect(agentA.received["video:stop"]).toContainEqual({ viewId }));
   });
 
   it("disconnects a dashboard when its access token expires", async () => {

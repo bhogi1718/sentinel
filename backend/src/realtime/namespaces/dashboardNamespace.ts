@@ -11,6 +11,7 @@ import {
   annotationUpdateSchema,
   deviceTargetSchema,
   streamStopSchema,
+  videoStartSchema,
 } from "../../modules/stream/stream.validation";
 import { authorizeDeviceAction } from "../authorizeDeviceAction";
 import { orgRoom, streamRoom } from "../rooms";
@@ -24,6 +25,8 @@ interface DashboardSocket extends Socket {
 }
 
 type Ack = (response: { success: boolean; error?: string }) => void;
+type VideoConfigAck = (response: { success: boolean; error?: string; iceServers?: unknown }) => void;
+type VideoStartAck = (response: { success: boolean; error?: string; sdp?: string }) => void;
 
 /// How often every connected dashboard's memberships are re-checked, so a
 /// removed or downgraded member stops receiving an organization's data
@@ -161,6 +164,13 @@ export function registerDashboardNamespace(io: SocketIOServer): void {
       }, remaining);
     }
 
+    // Starting a live view waits on lookups and the agent. If the dashboard
+    // closed meanwhile, its disconnect handler ran before it was a viewer, so
+    // nothing else would ever end the view.
+    const endIfClosed = async (deviceId: string) => {
+      if (!socket.connected) await streamService.stopViewing(deviceId, socket.id, "DASHBOARD_CLOSED");
+    };
+
     // Starting (or joining) a live view is the one dashboard socket action
     // that grants access to a device's data, so it is authorized exactly
     // like the REST routes: membership, the screen:view permission, and the
@@ -178,10 +188,51 @@ export function registerDashboardNamespace(io: SocketIOServer): void {
         // Only confirmed viewers get frames (see broadcastStreamFrame) - join
         // this device's room now that this socket is one.
         await socket.join(streamRoom(device.id));
+        await endIfClosed(device.id);
         ack?.({ success: true });
       } catch (err) {
         const message = err instanceof Error ? err.message : "Failed to start live view";
         logger.error(`Dashboard ${user.email} failed to start live view`, { error: message, ...target.data });
+        ack?.({ success: false, error: message });
+      }
+    });
+
+    // The same live view as video, sent straight from the laptop to this
+    // browser: first the servers needed to set the connection up, then the
+    // connection itself. Both are authorized like stream:start. If either
+    // fails the dashboard asks for frames with stream:start instead.
+    socket.on("video:config", async (payload: unknown, ack?: VideoConfigAck) => {
+      const target = deviceTargetSchema.safeParse(payload);
+      if (!target.success) {
+        ack?.({ success: false, error: "Invalid live view request" });
+        return;
+      }
+
+      try {
+        const device = await authorizeDeviceAction(user, target.data, "screen:view");
+        ack?.({ success: true, ...(await streamService.videoConfig(device)) });
+      } catch (err) {
+        ack?.({ success: false, error: err instanceof Error ? err.message : "Video isn't available" });
+      }
+    });
+
+    socket.on("video:start", async (payload: unknown, ack?: VideoStartAck) => {
+      const request = videoStartSchema.safeParse(payload);
+      if (!request.success) {
+        ack?.({ success: false, error: "Invalid live view request" });
+        return;
+      }
+
+      const { sdp: offer, ...target } = request.data;
+      try {
+        const device = await authorizeDeviceAction(user, target, "screen:view");
+        const sdp = await streamService.startVideo(device, { socketId: socket.id, actor: user }, offer);
+        await socket.leave(streamRoom(device.id));
+        await endIfClosed(device.id);
+        ack?.({ success: true, sdp });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Failed to start live video";
+        logger.warn(`Dashboard ${user.email} couldn't start live video`, { error: message, ...target });
         ack?.({ success: false, error: message });
       }
     });

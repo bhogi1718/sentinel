@@ -1,0 +1,4 @@
+# libwebrtc (live view video) is built against the static C runtime, so
+# everything linked with it has to be too.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

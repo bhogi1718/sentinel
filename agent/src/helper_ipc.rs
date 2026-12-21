@@ -14,7 +14,13 @@ use windows::Win32::Security::SECURITY_ATTRIBUTES;
 /// windows_apps.rs for why). So the low-privilege, session-bound process is
 /// the server here, and the high-privilege, session-less service is the
 /// client reaching out to it.
-pub const PIPE_NAME: &str = r"\\.\pipe\SentinelAgentHelper";
+///
+/// The name can be changed when compiling (SENTINEL_HELPER_PIPE), to try a
+/// build beside an installed agent without the two answering each other.
+pub const PIPE_NAME: &str = match option_env!("SENTINEL_HELPER_PIPE") {
+    Some(name) => name,
+    None => r"\\.\pipe\SentinelAgentHelper",
+};
 
 /// The pipe's access list: SYSTEM (the service, which connects in as a
 /// client) and the user this helper runs as. Built per process by
@@ -141,12 +147,37 @@ pub enum HelperRequest {
     /// connection so the existing single-shot pipe model - and its
     /// run_with_timeout hang protection - carries over unchanged.
     StreamFrame { max_width: u32, quality: u8 },
+    /// A viewer's browser wants live video: answer its WebRTC offer and
+    /// start sending (see video_sender.rs). Replies with a VideoAnswer.
+    VideoOffer { view_id: String, sdp: String, ice_servers: Vec<WireIceServer> },
+    /// The live video views that are still allowed; any other is closed.
+    /// Repeated while there are any. No reply.
+    VideoSync { view_ids: Vec<String> },
     /// Replace the shapes shown on the shared annotation overlay (the
     /// transparent, click-through, DISPLAY-ONLY layer - see
     /// annotation_overlay.rs). Coordinates are normalized 0..1.
     Annotate { shapes: Vec<WireShape> },
     /// Clear the shared annotation overlay.
     AnnotateClear,
+}
+
+/// A STUN or TURN server, in the form browsers and the backend use.
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct WireIceServer {
+    pub urls: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub username: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub credential: Option<String>,
+}
+
+/// The helper's reply to a VideoOffer: the answer, or why there is none.
+#[derive(Debug, Serialize, Deserialize)]
+pub struct VideoAnswer {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sdp: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
 }
 
 /// A point in normalized (0..1) virtual-screen coordinates.

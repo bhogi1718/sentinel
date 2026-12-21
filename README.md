@@ -13,8 +13,8 @@ A **Rust agent** runs as a Windows Service and streams live system state to a **
 ## Features
 
 - **Live device status:** online/offline tracking, CPU, RAM and disk metrics, and a real-time event feed (boot, lock/unlock, sleep/wake, network, battery)
-- **Live screen view:** watch the laptop's screen from the dashboard in near real time, with a live FPS readout, a stale-frame warning and a full-screen mode. View-only: it cannot click or type.
-- **"Being viewed" banner:** while a live view is running, the laptop shows an always-on-top notice that its screen is being viewed. It can be turned off in `agent.toml`.
+- **Live screen view:** watch the laptop's whole screen as live video, at full resolution and up to 30 frames a second, straight from the laptop to your browser (WebRTC). Falls back to a slower relayed view where a direct connection isn't possible. View-only: it cannot click or type. ([how it works](docs/architecture/live-view.md))
+- **"Being viewed" banner:** while a live view is running, the laptop shows an always-on-top notice that its screen is being viewed. It can't be turned off.
 - **Annotation:** freeze a frame and draw on it (pen, arrow, box, highlight, colours, undo), save it as a PNG, or mirror the drawing onto the laptop's screen as a click-through overlay
 - **Remote commands:** lock, restart, shutdown, sleep, log off, and kill individual processes
 - **File browser:** browse and download files from the laptop, with in-folder search
@@ -57,10 +57,12 @@ See [Deployment](#deployment) for how the hosted pieces are set up.
 
 ## How live view works
 
-1. Starting a view on the Device page sends `stream:start` to the backend, which forwards it to the agent. Only one live session runs at a time.
-2. The agent's per-session helper process captures the screen with GDI, downscales it to 1280 px wide and JPEG-encodes it (quality 55), roughly twice a second.
-3. Frames go back over the existing Socket.IO connection as binary messages tagged with the session id, and the backend relays them only to dashboards that are actually watching.
-4. Stopping the view, closing the tab or the agent disconnecting ends the session. The "being viewed" banner hides a couple of seconds after the last frame.
+1. The dashboard asks the backend to watch. The backend checks that you may, and passes the connection details between your browser and the agent.
+2. The agent's per-session helper captures the whole desktop and sends it as encrypted video straight to your browser, or through a relay if the network needs one. The video doesn't go through the backend.
+3. If video can't connect, the dashboard falls back to JPEG pictures relayed through the backend, roughly two a second.
+4. Stopping the view, closing the tab, losing access or the agent losing contact with the backend ends it. The "being viewed" banner hides a couple of seconds later.
+
+The full design, including how a view is cut off when the backend isn't carrying the video, is in [docs/architecture/live-view.md](docs/architecture/live-view.md).
 
 Shapes mirrored to the laptop are drawn on a transparent, click-through, display-only window. It never calls an input API, and it clears itself 45 seconds after the last update. Remote mouse and keyboard control is deliberately not implemented.
 
@@ -225,7 +227,7 @@ Three free, indefinite (not time-boxed trial) tiers: **Neon** (database), **Rend
 1. Create an account at [render.com](https://render.com), connect your GitHub account, **New → Web Service**, pick this repo.
 2. **Root Directory:** `backend`. **Runtime:** Node. **Build Command:** `npm ci --include=dev && npm run build` (`npm ci` installs exactly what's in `package-lock.json`, no surprise version drift; `--include=dev` is required because `NODE_ENV=production` below otherwise makes npm skip `devDependencies` entirely - which is where `typescript` and every `@types/*` package live, so the build needs them even though `NODE_ENV` is `production`). **Start Command:** `npm run prisma:deploy && npm run start`.
 3. **Instance type:** Free.
-4. Add environment variables (**Environment** tab) - same keys as `backend/.env.example`: `DATABASE_URL` (from Neon above), `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `CORS_ORIGIN` (your Vercel URL - you'll add this after step 3, can update later), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `DEVICE_NAME`, `NODE_ENV=production`, and optionally `DEMO_MODE=true` to enable the public demo.
+4. Add environment variables (**Environment** tab) - same keys as `backend/.env.example`: `DATABASE_URL` (from Neon above), `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `CORS_ORIGIN` (your Vercel URL - you'll add this after step 3, can update later), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `DEVICE_NAME`, `NODE_ENV=production`, and optionally `DEMO_MODE=true` to enable the public demo, and `CLOUDFLARE_TURN_KEY_ID` and `CLOUDFLARE_TURN_API_TOKEN` so live video also works on networks that block direct connections ([setup](docs/architecture/live-view.md#the-relay)).
 5. Deploy. Once live, note the assigned URL (`https://<something>.onrender.com`) - this is your `server_url` for the agent and the URL you'll monitor in step 4.
 6. Run the one-time seed against the new database: from your machine, temporarily point `backend/.env`'s `DATABASE_URL` at the same Neon connection string and run `cd backend && npm run seed` (prints the device token once - save it for the agent).
 
