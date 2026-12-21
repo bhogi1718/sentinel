@@ -3,6 +3,7 @@ import { startDemo } from "./demo/startDemo";
 import { env } from "./config/env";
 import { logger } from "./config/logger";
 import { startAuditRetention } from "./modules/audit/auditRetention";
+import { settingsRepository } from "./modules/settings/settings.repository";
 import { prisma } from "./prisma/client";
 import { initSocketServer } from "./realtime/socket";
 
@@ -23,6 +24,15 @@ async function main(): Promise<void> {
   logger.info("Socket.IO server initialized (/agent, /dashboard namespaces)");
 
   startAuditRetention();
+
+  settingsRepository
+    .encryptPlaintextTokens()
+    .then((count) => {
+      if (count > 0) logger.info(`Encrypted ${count} stored Telegram token(s)`);
+    })
+    .catch((err: unknown) => {
+      logger.error("Failed to encrypt stored Telegram tokens", { error: err instanceof Error ? err.message : err });
+    });
 
   if (env.DEMO_MODE) {
     // A failure here leaves the demo unavailable but must not take the real
