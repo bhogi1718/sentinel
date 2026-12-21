@@ -1,18 +1,25 @@
+import { secretBox } from "../../common/secretBox";
 import { prisma } from "../../prisma/client";
 
 // At most one settings row exists per organization (orgId is unique), and
 // none until something is first configured - so reads may return null and
 // writes upsert rather than requiring a separate seed step.
+//
+// The Telegram bot token is encrypted at rest (see common/secretBox.ts);
+// everything outside this file sees it in the clear.
 export const settingsRepository = {
-  get(orgId: string) {
-    return prisma.organizationSettings.findUnique({ where: { orgId } });
+  async get(orgId: string) {
+    const settings = await prisma.organizationSettings.findUnique({ where: { orgId } });
+    if (!settings?.telegramBotToken) return settings;
+    return { ...settings, telegramBotToken: secretBox.decrypt(settings.telegramBotToken) };
   },
 
   setTelegramConfig(orgId: string, botToken: string, chatId: string) {
+    const encrypted = secretBox.encrypt(botToken);
     return prisma.organizationSettings.upsert({
       where: { orgId },
-      create: { orgId, telegramBotToken: botToken, telegramChatId: chatId },
-      update: { telegramBotToken: botToken, telegramChatId: chatId },
+      create: { orgId, telegramBotToken: encrypted, telegramChatId: chatId },
+      update: { telegramBotToken: encrypted, telegramChatId: chatId },
     });
   },
 
@@ -21,5 +28,26 @@ export const settingsRepository = {
       where: { orgId },
       data: { telegramBotToken: null, telegramChatId: null },
     });
+  },
+
+  /// Encrypts tokens saved before encryption existed. Safe to run on every
+  /// start: values that are already encrypted are left alone.
+  async encryptPlaintextTokens(): Promise<number> {
+    const rows = await prisma.organizationSettings.findMany({
+      where: { telegramBotToken: { not: null } },
+      select: { orgId: true, telegramBotToken: true },
+    });
+
+    let encrypted = 0;
+    for (const row of rows) {
+      if (row.telegramBotToken && !secretBox.isEncrypted(row.telegramBotToken)) {
+        await prisma.organizationSettings.update({
+          where: { orgId: row.orgId },
+          data: { telegramBotToken: secretBox.encrypt(row.telegramBotToken) },
+        });
+        encrypted++;
+      }
+    }
+    return encrypted;
   },
 };
