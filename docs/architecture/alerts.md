@@ -1,0 +1,11 @@
+# Alerts
+
+A rule says "tell me when this happens"; an alert is one occurrence of it on one laptop.
+
+- **Rules** (`alert_rules`): a kind, a threshold, and optionally one laptop (empty means every laptop in the organization). Kinds: `CPU_OVER`, `MEMORY_OVER`, `DISK_OVER` (percent), `BATTERY_UNDER` (percent), `OFFLINE_FOR` (minutes). The load and battery kinds must hold for `forMinutes` (default 5): every reading in that window has to breach, and at least half the expected readings must exist, so a single spike or a lone reading cannot fire. Up to 50 rules per organization.
+- **Evaluation** (`alertEvaluator.ts`): runs after every sampling sweep (once a minute, see [metrics-history.md](metrics-history.md)). It compares each enabled rule with the stored readings, or with the laptop's last-seen time for `OFFLINE_FOR`.
+- **States:** `FIRING` when a laptop starts breaching, `ACKNOWLEDGED` when a member says they have seen it, `RESOLVED` when the laptop stops breaching (or its rule is switched off). A partial unique index allows one open alert per rule and laptop, so a laptop that stays in breach is announced once, and a new occurrence after a resolve is a new alert.
+- **Notification:** Telegram, when the organization has connected it, on fire and on resolve. A rule switched off resolves its alerts without a message. More channels are roadmap module 3.
+- **A load alert also resolves when readings stop** (the laptop went offline), since there is nothing left to be over the limit. Pair it with an offline rule to hear about that.
+- **Permissions:** `alerts:view` (everyone) lists rules and alerts; `alerts:manage` (admins and owners) creates, changes and deletes rules and acknowledges alerts. The public demo cannot change rules.
+- **API:** under `/api/orgs/:orgId/alerts`: `GET /?state=open|resolved|all`, `POST /:alertId/acknowledge`, `GET|POST /rules`, `PATCH|DELETE /rules/:ruleId`.

@@ -28,13 +28,14 @@ model User {
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
-  refreshTokens     RefreshToken[]
-  recoveryCodes     RecoveryCode[]
-  memberships       Membership[]
-  requestedCommands Command[]
-  auditEvents       AuditEvent[]
-  sentInvitations   Invitation[]   @relation("InvitationCreator")
-  pairingCodes      PairingCode[]  @relation("PairingCodeCreator")
+  refreshTokens      RefreshToken[]
+  recoveryCodes      RecoveryCode[]
+  acknowledgedAlerts Alert[]
+  memberships        Membership[]
+  requestedCommands  Command[]
+  auditEvents        AuditEvent[]
+  sentInvitations    Invitation[]   @relation("InvitationCreator")
+  pairingCodes       PairingCode[]  @relation("PairingCodeCreator")
 
   @@map("users")
 }
@@ -99,6 +100,8 @@ model Organization {
 
   memberships  Membership[]
   devices      Device[]
+  alertRules   AlertRule[]
+  alerts       Alert[]
   settings     OrganizationSettings?
   auditEvents  AuditEvent[]
   invitations  Invitation[]
@@ -202,6 +205,8 @@ model Device {
   events        Event[]
   commands      Command[]
   metricSamples MetricSample[]
+  alertRules    AlertRule[]
+  alerts        Alert[]
 
   // Target of the composite foreign keys on Event and Command: they
   // reference (id, orgId) together, so the database itself rejects a row
@@ -227,6 +232,67 @@ model MetricSample {
   @@index([deviceId, sampledAt])
   @@index([sampledAt])
   @@map("metric_samples")
+}
+
+enum AlertKind {
+  CPU_OVER
+  MEMORY_OVER
+  DISK_OVER
+  BATTERY_UNDER
+  OFFLINE_FOR
+}
+
+enum AlertState {
+  FIRING
+  ACKNOWLEDGED
+  RESOLVED
+}
+
+/// "Tell me when ...": a condition on one laptop, or on every laptop in the
+/// organization when deviceId is empty. The three load kinds and the battery
+/// kind compare readings against `threshold` (a percent) held for
+/// `forMinutes`; OFFLINE_FOR uses `threshold` as minutes offline.
+model AlertRule {
+  id         String       @id @default(uuid())
+  orgId      String
+  org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  deviceId   String?
+  device     Device?      @relation(fields: [deviceId, orgId], references: [id, orgId], onDelete: Cascade)
+  kind       AlertKind
+  threshold  Float
+  forMinutes Int          @default(5)
+  enabled    Boolean      @default(true)
+  createdAt  DateTime     @default(now())
+
+  alerts Alert[]
+
+  @@index([orgId])
+  @@map("alert_rules")
+}
+
+/// One occurrence of a rule's condition on one laptop. At most one is open
+/// (not RESOLVED) per rule and laptop, enforced by a partial unique index in
+/// the migration.
+model Alert {
+  id               String       @id @default(uuid())
+  orgId            String
+  org              Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  ruleId           String
+  rule             AlertRule    @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  deviceId         String
+  device           Device       @relation(fields: [deviceId, orgId], references: [id, orgId], onDelete: Cascade)
+  state            AlertState   @default(FIRING)
+  /// The reading that tripped it (percent, or minutes offline).
+  value            Float?
+  firedAt          DateTime     @default(now())
+  acknowledgedAt   DateTime?
+  acknowledgedById String?
+  acknowledgedBy   User?        @relation(fields: [acknowledgedById], references: [id], onDelete: SetNull)
+  resolvedAt       DateTime?
+
+  @@index([orgId, state])
+  @@index([deviceId])
+  @@map("alerts")
 }
 
 enum EventType {

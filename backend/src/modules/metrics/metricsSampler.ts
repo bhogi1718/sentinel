@@ -1,4 +1,5 @@
 import { logger } from "../../config/logger";
+import { evaluateAlerts } from "../alert/alertEvaluator";
 import { deviceRepository } from "../device/device.repository";
 import { OrgDevice } from "../device/device.types";
 import { metricHistoryRepository, MetricSampleInput } from "./metricHistory.repository";
@@ -47,7 +48,9 @@ function sampleAndLog(): void {
   // A slow sweep must not pile up behind the next tick.
   if (running) return;
   running = true;
+  // Alerts are judged on the readings just stored.
   sampleOnce()
+    .then(() => evaluateAlerts())
     .catch((err: unknown) => {
       logger.error("Failed to sample device metrics", { error: err instanceof Error ? err.message : err });
     })

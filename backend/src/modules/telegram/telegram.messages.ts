@@ -1,4 +1,4 @@
-import { EventType } from "@prisma/client";
+import { AlertKind, EventType } from "@prisma/client";
 
 const EVENT_LABELS: Record<EventType, { emoji: string; label: string }> = {
   BOOT: { emoji: "🟢", label: "booted up" },
@@ -37,3 +37,27 @@ export function formatEventMessage(deviceName: string, type: EventType, occurred
 
   return message;
 }
+
+const ALERT_DESCRIPTIONS: Record<AlertKind, (threshold: number, value: number) => string> = {
+  CPU_OVER: (threshold, value) => `CPU has been at ${Math.round(value)}% or more (limit ${threshold}%)`,
+  MEMORY_OVER: (threshold, value) => `memory has been at ${Math.round(value)}% or more (limit ${threshold}%)`,
+  DISK_OVER: (threshold, value) => `disk is ${Math.round(value)}% full (limit ${threshold}%)`,
+  BATTERY_UNDER: (threshold, value) => `battery has been at ${Math.round(value)}% or less (limit ${threshold}%)`,
+  OFFLINE_FOR: (threshold, value) => `has been offline for ${Math.round(value)} minutes (limit ${threshold})`,
+};
+
+export function formatAlertMessage(deviceName: string, kind: AlertKind, threshold: number, value: number): string {
+  return `⚠️ <b>${escapeTelegramHtml(deviceName)}</b>: ${ALERT_DESCRIPTIONS[kind](threshold, value)}`;
+}
+
+export function formatResolvedMessage(deviceName: string, kind: AlertKind): string {
+  return `✅ <b>${escapeTelegramHtml(deviceName)}</b>: the ${KIND_NAMES[kind]} alert is resolved`;
+}
+
+const KIND_NAMES: Record<AlertKind, string> = {
+  CPU_OVER: "CPU",
+  MEMORY_OVER: "memory",
+  DISK_OVER: "disk",
+  BATTERY_UNDER: "battery",
+  OFFLINE_FOR: "offline",
+};

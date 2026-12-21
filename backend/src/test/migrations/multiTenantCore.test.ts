@@ -155,6 +155,10 @@ describe(`migration ${TARGET}`, { timeout: 60_000 }, () => {
     );
     const expected = await freshDatabase();
     await expected.exec(expectedSql);
+    // Indexes Prisma's schema language cannot express, written by hand in a
+    // migration. Each one is listed here so the comparison still catches
+    // anything else that drifts.
+    await expected.exec(`CREATE UNIQUE INDEX "alerts_one_open_per_rule_device" ON "alerts"("ruleId", "deviceId") WHERE "state" <> 'RESOLVED'`);
 
     expect(await describeSchema(migrated)).toEqual(await describeSchema(expected));
   });
