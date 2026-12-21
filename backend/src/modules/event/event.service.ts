@@ -1,6 +1,6 @@
 import { broadcastEventToDashboards } from "../../realtime/socket";
 import { AuthenticatedDevice } from "../device/device.types";
-import { telegramService } from "../telegram/telegram.service";
+import { notifyOrg } from "../notification/notifier";
 import { formatEventMessage } from "../telegram/telegram.messages";
 import { eventRepository } from "./event.repository";
 import { ListEventsQuery } from "./event.validation";
@@ -17,10 +17,7 @@ export const eventService = {
     });
 
     broadcastEventToDashboards(event);
-    void telegramService.sendMessage(
-      device.orgId,
-      formatEventMessage(device.name, input.type, event.occurredAt, input.metadata),
-    );
+    notifyOrg(device.orgId, { html: formatEventMessage(device.name, input.type, event.occurredAt, input.metadata) });
 
     return event;
   },

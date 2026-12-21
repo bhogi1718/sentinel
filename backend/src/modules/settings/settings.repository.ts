@@ -10,8 +10,25 @@ import { prisma } from "../../prisma/client";
 export const settingsRepository = {
   async get(orgId: string) {
     const settings = await prisma.organizationSettings.findUnique({ where: { orgId } });
-    if (!settings?.telegramBotToken) return settings;
-    return { ...settings, telegramBotToken: secretBox.decrypt(settings.telegramBotToken) };
+    if (!settings) return settings;
+    return {
+      ...settings,
+      telegramBotToken: settings.telegramBotToken ? secretBox.decrypt(settings.telegramBotToken) : null,
+      webhookUrl: settings.webhookUrl ? secretBox.decrypt(settings.webhookUrl) : null,
+    };
+  },
+
+  setWebhookUrl(orgId: string, url: string) {
+    const encrypted = secretBox.encrypt(url);
+    return prisma.organizationSettings.upsert({
+      where: { orgId },
+      create: { orgId, webhookUrl: encrypted },
+      update: { webhookUrl: encrypted },
+    });
+  },
+
+  async clearWebhookUrl(orgId: string) {
+    await prisma.organizationSettings.updateMany({ where: { orgId }, data: { webhookUrl: null } });
   },
 
   setTelegramConfig(orgId: string, botToken: string, chatId: string) {

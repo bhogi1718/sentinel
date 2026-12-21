@@ -185,6 +185,8 @@ model OrganizationSettings {
   org              Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   telegramBotToken String?
   telegramChatId   String?
+  /// A Discord/Slack/generic webhook, encrypted (the URL itself is the secret).
+  webhookUrl       String?
   updatedAt        DateTime     @updatedAt
 
   @@map("organization_settings")

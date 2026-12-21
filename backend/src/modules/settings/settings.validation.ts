@@ -7,4 +7,11 @@ export const connectTelegramSchema = z.object({
   }),
 });
 
+export const connectWebhookSchema = z.object({
+  body: z.object({
+    url: z.string().trim().url("Enter the webhook address, starting with https://").max(2000),
+  }),
+});
+
+export type ConnectWebhookInput = z.infer<typeof connectWebhookSchema>["body"];
 export type ConnectTelegramInput = z.infer<typeof connectTelegramSchema>["body"];

@@ -13,6 +13,7 @@ import type { ThemeMode } from "@/lib/theme";
 import { ChangePasswordDialog } from "./ChangePasswordDialog";
 import { TwoFactorDialog } from "./TwoFactorDialog";
 import { ConnectTelegramDialog } from "./ConnectTelegramDialog";
+import { ConnectWebhookDialog } from "./ConnectWebhookDialog";
 import { InviteDialog } from "./InviteDialog";
 import { MembersList } from "./MembersList";
 import { PendingInvites } from "./PendingInvites";
@@ -31,6 +32,7 @@ export function SettingsPage() {
   const [twoFactorOpen, setTwoFactorOpen] = useState(false);
   const twoFactor = useQuery({ queryKey: queryKeys.twoFactor, queryFn: () => authApi.twoFactorStatus(), enabled: !org.isDemo });
   const [connectTelegramOpen, setConnectTelegramOpen] = useState(false);
+  const [connectWebhookOpen, setConnectWebhookOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
 
   const { data: integrations } = useQuery({
@@ -39,6 +41,12 @@ export function SettingsPage() {
   });
   const { data: members } = useMembers(org.id, can("members:view"));
   const telegramConnected = integrations?.telegram.connected ?? false;
+
+  const webhook = integrations?.webhook;
+  const disconnectWebhookMutation = useMutation({
+    mutationFn: () => settingsApi.disconnectWebhook(org.id),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: integrationsKey }),
+  });
 
   const disconnectMutation = useMutation({
     mutationFn: () => settingsApi.disconnectTelegram(org.id),
@@ -156,6 +164,34 @@ export function SettingsPage() {
           </div>
           {disconnectMutation.isError && <p className="text-body-sm text-error">{extractErrorMessage(disconnectMutation.error)}</p>}
         </Card>
+        <Card className="flex flex-col gap-sm p-md">
+          <div className="flex items-center justify-between gap-sm">
+            <div className="flex items-center gap-md">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Icon name="language" size={20} />
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <span className="text-body-md text-on-surface">Webhook (Discord, Slack…)</span>
+                <StatusPill
+                  tone={webhook?.connected ? "success" : "default"}
+                  label={webhook?.connected ? `Connected · ${webhook.kind === "discord" ? "Discord" : webhook.host}` : "Not connected"}
+                />
+              </div>
+            </div>
+            {!canManageSettings ? null : webhook?.connected ? (
+              <Button variant="danger" disabled={disconnectWebhookMutation.isPending} onClick={() => disconnectWebhookMutation.mutate()}>
+                {disconnectWebhookMutation.isPending ? "…" : "Disconnect"}
+              </Button>
+            ) : (
+              <Button variant="primary" onClick={() => setConnectWebhookOpen(true)}>
+                Connect
+              </Button>
+            )}
+          </div>
+          {disconnectWebhookMutation.isError && (
+            <p className="text-body-sm text-error">{extractErrorMessage(disconnectWebhookMutation.error)}</p>
+          )}
+        </Card>
       </section>
 
       {/* Appearance */}
@@ -200,6 +236,16 @@ export function SettingsPage() {
 
       {twoFactorOpen && <TwoFactorDialog open onClose={() => setTwoFactorOpen(false)} status={twoFactor.data} />}
       <ChangePasswordDialog open={changePasswordOpen} onClose={() => setChangePasswordOpen(false)} onChanged={handlePasswordChanged} />
+      {connectWebhookOpen && (
+        <ConnectWebhookDialog
+          orgId={org.id}
+          onClose={() => setConnectWebhookOpen(false)}
+          onConnected={() => {
+            setConnectWebhookOpen(false);
+            void queryClient.invalidateQueries({ queryKey: integrationsKey });
+          }}
+        />
+      )}
       <ConnectTelegramDialog orgId={org.id} open={connectTelegramOpen} onClose={() => setConnectTelegramOpen(false)} onConnected={handleTelegramConnected} />
     </div>
   );
