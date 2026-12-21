@@ -209,6 +209,7 @@ describe("authService.login", () => {
 
     const tokens = await authService.login("a@b.com", "correct");
 
+    if ("twoFactorRequired" in tokens) throw new Error("two-factor was not expected here");
     expect(tokens.accessToken).toBeTruthy();
     expect(mockedRepo.clearFailedLogins).toHaveBeenCalledWith("user-1");
   });
@@ -224,6 +225,7 @@ describe("authService.login", () => {
 
     const tokens = await authService.login("a@b.com", "correct-password");
 
+    if ("twoFactorRequired" in tokens) throw new Error("two-factor was not expected here");
     expect(tokens.accessToken).toBeTruthy();
     expect(tokens.refreshToken).toBeTruthy();
     expect(mockedRepo.createRefreshToken).toHaveBeenCalledOnce();

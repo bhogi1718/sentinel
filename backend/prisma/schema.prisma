@@ -18,10 +18,18 @@ model User {
   /// account is locked until lockedUntil (see auth.service.ts).
   failedLoginCount Int       @default(0)
   lockedUntil      DateTime?
+  /// Two-factor sign-in (see modules/auth/twoFactor.service.ts). The secret
+  /// is encrypted; totpEnabledAt is null until the first code was confirmed.
+  /// lastTotpStep is the last 30-second step accepted, so a code cannot be
+  /// used twice.
+  totpSecret       String?
+  totpEnabledAt    DateTime?
+  lastTotpStep     Int?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
   refreshTokens     RefreshToken[]
+  recoveryCodes     RecoveryCode[]
   memberships       Membership[]
   requestedCommands Command[]
   auditEvents       AuditEvent[]
@@ -29,6 +37,20 @@ model User {
   pairingCodes      PairingCode[]  @relation("PairingCodeCreator")
 
   @@map("users")
+}
+
+/// One-time codes for signing in when the authenticator app is lost.
+/// Stored hashed; a code is spent by setting usedAt.
+model RecoveryCode {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@map("recovery_codes")
 }
 
 /// Refresh tokens are persisted (rather than trusted purely as signed

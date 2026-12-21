@@ -80,6 +80,8 @@ export type IconName =
   | "apartment"
   | "unfold_more"
   | "arrow_back"
+  | "shield"
+  | "pin"
   | "shield_person"
   | "policy"
   | "schedule"

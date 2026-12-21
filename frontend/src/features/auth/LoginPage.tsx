@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { motion } from "framer-motion";
 import { useState } from "react";
+import type { FormEvent } from "react";
 import { useForm } from "react-hook-form";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { extractErrorMessage } from "@/api/client";
@@ -14,11 +15,15 @@ import { useAuth } from "./useAuth";
 import { useTryDemo } from "./useTryDemo";
 
 export function LoginPage() {
-  const { login, isAuthenticated } = useAuth();
+  const { login, completeTwoFactor, isAuthenticated } = useAuth();
   const demo = useTryDemo();
   const location = useLocation();
   const [formError, setFormError] = useState<string | null>(null);
   const [status, setStatus] = useState<"idle" | "success">("idle");
+  // Set once the password was right for an account that has two-factor on.
+  const [challengeToken, setChallengeToken] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [verifying, setVerifying] = useState(false);
 
   const {
     register,
@@ -34,11 +39,35 @@ export function LoginPage() {
   async function onSubmit(values: LoginFormValues): Promise<void> {
     setFormError(null);
     try {
-      await login(values.email, values.password);
-      setStatus("success");
+      const challenge = await login(values.email, values.password);
+      if (challenge) {
+        setChallengeToken(challenge.challengeToken);
+      } else {
+        setStatus("success");
+      }
     } catch (err) {
       setFormError(extractErrorMessage(err));
     }
+  }
+
+  async function onSubmitCode(e: FormEvent): Promise<void> {
+    e.preventDefault();
+    if (!challengeToken) return;
+    setFormError(null);
+    setVerifying(true);
+    try {
+      await completeTwoFactor(challengeToken, code);
+      setStatus("success");
+    } catch (err) {
+      setFormError(extractErrorMessage(err));
+      setVerifying(false);
+    }
+  }
+
+  function startOver(): void {
+    setChallengeToken(null);
+    setCode("");
+    setFormError(null);
   }
 
   return (
@@ -61,6 +90,37 @@ export function LoginPage() {
         </Link>
 
         <Card className="p-md">
+          {challengeToken ? (
+            <form onSubmit={(e) => void onSubmitCode(e)} className="flex flex-col gap-md">
+              <div className="flex flex-col gap-xs">
+                <label htmlFor="code" className="ml-0.5 font-mono text-label-mono uppercase text-on-surface-variant">
+                  Authenticator code
+                </label>
+                <Input
+                  id="code"
+                  autoComplete="one-time-code"
+                  inputMode="text"
+                  icon="pin"
+                  placeholder="123456"
+                  autoFocus
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                />
+                <p className="text-body-sm text-on-surface-variant">
+                  Enter the six-digit code from your authenticator app, or one of your recovery codes.
+                </p>
+              </div>
+              {formError && (
+                <div className="rounded-lg border border-error/30 bg-error/10 px-3 py-2 text-body-sm text-error">{formError}</div>
+              )}
+              <Button type="submit" variant="primary" disabled={verifying || status === "success" || code.trim().length < 6} className="w-full py-3">
+                {status === "success" ? <Icon name="check_circle" size={18} /> : verifying ? <Icon name="sync" size={18} className="animate-spin" /> : "Verify"}
+              </Button>
+              <button type="button" onClick={startOver} className="text-body-sm text-on-surface-variant hover:text-on-surface">
+                Use a different account
+              </button>
+            </form>
+          ) : (
           <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="flex flex-col gap-md" noValidate>
             <div className="flex flex-col gap-xs">
               <label htmlFor="email" className="ml-0.5 font-mono text-label-mono uppercase text-on-surface-variant">
@@ -95,6 +155,7 @@ export function LoginPage() {
               )}
             </Button>
           </form>
+          )}
         </Card>
 
         <p className="mt-md text-center text-body-sm text-on-surface-variant">

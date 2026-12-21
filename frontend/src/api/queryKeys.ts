@@ -6,6 +6,7 @@ import type { ListEventsParams } from "./events.api";
 /// tenant-specific is keyed by its organization or device id, so data from
 /// one organization can never be served from another's cache entry.
 export const queryKeys = {
+  twoFactor: ["two-factor"] as const,
   organizations: ["organizations"] as const,
   organization: (orgId: string) => ["organizations", orgId] as const,
   members: (orgId: string) => ["organizations", orgId, "members"] as const,

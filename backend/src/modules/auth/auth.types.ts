@@ -15,6 +15,13 @@ export interface AuthTokens {
   refreshToken: string;
 }
 
+/// What a correct password gets an account with two-factor on: no session
+/// yet, only a short-lived challenge to answer with a code.
+export interface TwoFactorChallenge {
+  twoFactorRequired: true;
+  challengeToken: string;
+}
+
 export interface AuthenticatedUser {
   id: string;
   email: string;

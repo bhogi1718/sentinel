@@ -29,6 +29,58 @@ export const authRepository = {
     await prisma.user.update({ where: { id: userId }, data: { lockedUntil: null, failedLoginCount: 0 } });
   },
 
+  /// Stores a secret that is not yet in force: two-factor stays off until
+  /// the first code from it is confirmed.
+  async setPendingTotp(userId: string, encryptedSecret: string): Promise<void> {
+    await prisma.user.update({
+      where: { id: userId },
+      data: { totpSecret: encryptedSecret, totpEnabledAt: null, lastTotpStep: null },
+    });
+  },
+
+  /// Turns two-factor on and replaces every recovery code, in one write.
+  async enableTotp(userId: string, step: number, recoveryCodeHashes: string[]): Promise<void> {
+    await prisma.$transaction([
+      prisma.user.update({ where: { id: userId }, data: { totpEnabledAt: new Date(), lastTotpStep: step } }),
+      prisma.recoveryCode.deleteMany({ where: { userId } }),
+      prisma.recoveryCode.createMany({ data: recoveryCodeHashes.map((codeHash) => ({ userId, codeHash })) }),
+    ]);
+  },
+
+  async disableTotp(userId: string): Promise<void> {
+    await prisma.$transaction([
+      prisma.user.update({
+        where: { id: userId },
+        data: { totpSecret: null, totpEnabledAt: null, lastTotpStep: null },
+      }),
+      prisma.recoveryCode.deleteMany({ where: { userId } }),
+    ]);
+  },
+
+  /// Records the step of an accepted code. Only moves forward, so two
+  /// requests presenting the same code cannot both succeed: the second finds
+  /// the step already taken and updates nothing.
+  async claimTotpStep(userId: string, step: number): Promise<boolean> {
+    const { count } = await prisma.user.updateMany({
+      where: { id: userId, OR: [{ lastTotpStep: null }, { lastTotpStep: { lt: step } }] },
+      data: { lastTotpStep: step },
+    });
+    return count === 1;
+  },
+
+  /// Spends a recovery code; false if there is no such unused code.
+  async consumeRecoveryCode(userId: string, codeHash: string): Promise<boolean> {
+    const { count } = await prisma.recoveryCode.updateMany({
+      where: { userId, codeHash, usedAt: null },
+      data: { usedAt: new Date() },
+    });
+    return count === 1;
+  },
+
+  countUnusedRecoveryCodes(userId: string): Promise<number> {
+    return prisma.recoveryCode.count({ where: { userId, usedAt: null } });
+  },
+
   /// A new account and its first organization, with the account as Owner -
   /// one nested write, so it all exists or none of it does.
   createUserWithOrganization(params: {

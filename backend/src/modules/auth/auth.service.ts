@@ -10,7 +10,8 @@ import { disconnectDashboardSockets } from "../../realtime/namespaces/dashboardN
 import { invitationService } from "../invitation/invitation.service";
 import { organizationSlug } from "../organization/organization.slug";
 import { authRepository } from "./auth.repository";
-import { AuthenticatedUser, AuthTokens, JwtAccessPayload, JwtRefreshPayload } from "./auth.types";
+import { AuthenticatedUser, AuthTokens, JwtAccessPayload, JwtRefreshPayload, TwoFactorChallenge } from "./auth.types";
+import { twoFactorService } from "./twoFactor.service";
 import { SignupInput } from "./auth.validation";
 
 function parseExpiryToDate(expiresIn: string): Date {
@@ -35,6 +36,14 @@ const BCRYPT_COST = 12;
 // locked out for long.
 const MAX_FAILED_LOGINS = 5;
 const LOCKOUT_MS = 15 * 60_000;
+
+/// Counts a wrong password or code, and locks the account at the limit.
+async function recordFailedAttempt(userId: string): Promise<void> {
+  const failures = await authRepository.recordFailedLogin(userId);
+  if (failures >= MAX_FAILED_LOGINS) {
+    await authRepository.lockAccount(userId, new Date(Date.now() + LOCKOUT_MS));
+  }
+}
 
 // Compared against when the email is unknown, so a login takes as long
 // whether or not the account exists. A throwaway hash at BCRYPT_COST, of a
@@ -129,7 +138,7 @@ export const authService = {
     return authService.issueSession(user);
   },
 
-  async login(email: string, password: string): Promise<AuthTokens> {
+  async login(email: string, password: string): Promise<AuthTokens | TwoFactorChallenge> {
     const user = await authRepository.findUserByEmail(email);
     if (!user) {
       await bcrypt.compare(password, UNKNOWN_USER_HASH);
@@ -144,11 +153,15 @@ export const authService = {
 
     const passwordMatches = await bcrypt.compare(password, user.passwordHash);
     if (!passwordMatches) {
-      const failures = await authRepository.recordFailedLogin(user.id);
-      if (failures >= MAX_FAILED_LOGINS) {
-        await authRepository.lockAccount(user.id, new Date(Date.now() + LOCKOUT_MS));
-      }
+      await recordFailedAttempt(user.id);
       throw ApiError.unauthorized("Invalid email or password");
+    }
+
+    // With two-factor on, the password is only the first half: the failure
+    // count stays until the code is right too, so guessing codes is limited
+    // by the same lockout.
+    if (user.totpEnabledAt) {
+      return { twoFactorRequired: true, challengeToken: twoFactorService.createChallenge(user.id) };
     }
 
     if (user.failedLoginCount > 0 || user.lockedUntil) {
@@ -160,6 +173,25 @@ export const authService = {
     const refreshToken = await issueRefreshToken(user.id);
 
     return { accessToken, refreshToken };
+  },
+
+  /// The second step of signing in to an account with two-factor on.
+  async loginWithTwoFactor(challengeToken: string, code: string): Promise<AuthTokens> {
+    const userId = twoFactorService.readChallenge(challengeToken);
+    const user = await authRepository.findUserById(userId);
+    if (!user || !user.totpEnabledAt) throw ApiError.unauthorized("Your sign-in expired. Start again.");
+
+    if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
+      throw ApiError.tooManyRequests("Too many failed sign-in attempts. Try again in a few minutes.");
+    }
+
+    if (!(await twoFactorService.acceptCode(user, code))) {
+      await recordFailedAttempt(user.id);
+      throw ApiError.unauthorized("That code is not right");
+    }
+
+    await authRepository.clearFailedLogins(user.id);
+    return authService.issueSession({ id: user.id, email: user.email });
   },
 
   /// Signs in a user the caller has already authenticated by other means

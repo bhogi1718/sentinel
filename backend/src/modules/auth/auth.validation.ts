@@ -29,6 +29,24 @@ export const loginSchema = z.object({
   }),
 });
 
+export const twoFactorLoginSchema = z.object({
+  body: z.object({
+    challengeToken: z.string().min(1),
+    code: z.string().trim().min(6, "Enter the code from your authenticator app").max(32),
+  }),
+});
+
+export const twoFactorEnableSchema = z.object({
+  body: z.object({ code: z.string().trim().length(6, "The code has six digits") }),
+});
+
+export const twoFactorDisableSchema = z.object({
+  body: z.object({
+    password: z.string().min(1, "Password is required"),
+    code: z.string().trim().min(6).max(32),
+  }),
+});
+
 export const refreshSchema = z.object({
   body: z.object({
     refreshToken: z.string().min(1, "Refresh token is required"),
@@ -49,5 +67,8 @@ export const changePasswordSchema = z.object({
 
 export type SignupInput = z.infer<typeof signupSchema>["body"];
 export type LoginInput = z.infer<typeof loginSchema>["body"];
+export type TwoFactorLoginInput = z.infer<typeof twoFactorLoginSchema>["body"];
+export type TwoFactorEnableInput = z.infer<typeof twoFactorEnableSchema>["body"];
+export type TwoFactorDisableInput = z.infer<typeof twoFactorDisableSchema>["body"];
 export type RefreshInput = z.infer<typeof refreshSchema>["body"];
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>["body"];

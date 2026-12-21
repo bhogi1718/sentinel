@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { extractErrorMessage } from "@/api/client";
 import { queryKeys } from "@/api/queryKeys";
+import { authApi } from "@/api/auth.api";
 import { settingsApi } from "@/api/settings.api";
 import { Icon } from "@/components/ui/Icon";
 import { Button, Card, PageHeader, SectionLabel, Segmented, StatusPill } from "@/components/ui/kit";
@@ -10,6 +11,7 @@ import { useCurrentOrg, useMembers } from "@/features/org/useOrg";
 import { useTheme } from "@/lib/theme";
 import type { ThemeMode } from "@/lib/theme";
 import { ChangePasswordDialog } from "./ChangePasswordDialog";
+import { TwoFactorDialog } from "./TwoFactorDialog";
 import { ConnectTelegramDialog } from "./ConnectTelegramDialog";
 import { InviteDialog } from "./InviteDialog";
 import { MembersList } from "./MembersList";
@@ -26,6 +28,8 @@ export function SettingsPage() {
   const { mode: themeMode, setMode: setThemeMode } = useTheme();
   const queryClient = useQueryClient();
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
+  const [twoFactorOpen, setTwoFactorOpen] = useState(false);
+  const twoFactor = useQuery({ queryKey: queryKeys.twoFactor, queryFn: () => authApi.twoFactorStatus(), enabled: !org.isDemo });
   const [connectTelegramOpen, setConnectTelegramOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
 
@@ -79,6 +83,20 @@ export function SettingsPage() {
               <Icon name="key" size={18} className="text-primary" />
               Change password
               <Icon name="chevron_right" size={18} className="ml-auto text-on-surface-variant" />
+            </button>
+          )}
+          {!org.isDemo && (
+            <button
+              type="button"
+              onClick={() => setTwoFactorOpen(true)}
+              className="flex items-center gap-sm border-t border-outline-variant px-md py-sm text-body-sm text-on-surface transition-colors hover:bg-surface-container/60"
+            >
+              <Icon name="shield" size={18} className="text-primary" />
+              Two-factor sign-in
+              <span className="ml-auto font-mono text-[10px] uppercase tracking-widest text-on-surface-variant">
+                {twoFactor.data?.enabled ? "On" : "Off"}
+              </span>
+              <Icon name="chevron_right" size={18} className="text-on-surface-variant" />
             </button>
           )}
         </Card>
@@ -180,6 +198,7 @@ export function SettingsPage() {
         <span>{org.name}</span>
       </div>
 
+      {twoFactorOpen && <TwoFactorDialog open onClose={() => setTwoFactorOpen(false)} status={twoFactor.data} />}
       <ChangePasswordDialog open={changePasswordOpen} onClose={() => setChangePasswordOpen(false)} onChanged={handlePasswordChanged} />
       <ConnectTelegramDialog orgId={org.id} open={connectTelegramOpen} onClose={() => setConnectTelegramOpen(false)} onConnected={handleTelegramConnected} />
     </div>

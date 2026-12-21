@@ -147,3 +147,13 @@ Each step runs against the real-database (PGlite) suite, is checked in the brows
 ## Sign-in lockout
 
 Five wrong passwords in a row lock an account for 15 minutes (`users.failedLoginCount`, `users.lockedUntil`). While locked, even the correct password is refused with a 429, so guessing cannot go on from many addresses past the per-IP limit. A correct password before the limit, or the end of the lock, starts the count over. An unknown email still spends a password hash comparison so response time does not reveal which accounts exist.
+
+## Two-factor sign-in
+
+An account can require a six-digit code from an authenticator app (TOTP, RFC 6238, in `backend/src/common/totp.ts`) as well as the password.
+
+- **Setup** (Settings > Two-factor sign-in): `POST /auth/2fa/setup` stores a fresh secret, encrypted with the same `secretBox` as the Telegram token, and returns it with an `otpauth://` link for the QR code. Nothing changes for sign-in until `POST /auth/2fa/enable` confirms a code from it; that turns two-factor on and returns ten one-time recovery codes, shown once and stored only as hashes.
+- **Sign-in:** a correct password for such an account returns `{ twoFactorRequired, challengeToken }` and no session. The challenge is a 5-minute token that is good for nothing else. `POST /auth/login/2fa` with the challenge and a code (or a recovery code) issues the session.
+- **Guessing is limited** by the same lockout as passwords: the failure count is kept until the code is right too, and five wrong codes lock the account for 15 minutes.
+- **No replay:** the last accepted 30-second step is stored, and a code from that step or earlier is refused, so a code seen over a shoulder cannot be used again. One step of clock drift either way is allowed.
+- **Turning it off** (`POST /auth/2fa/disable`) needs the password and a current code, so a stolen session alone cannot remove it. Recovery codes are deleted with it.
