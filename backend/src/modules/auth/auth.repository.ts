@@ -104,6 +104,39 @@ export const authRepository = {
     return prisma.user.findUnique({ where: { id } });
   },
 
+  // ----- password reset links -----
+  async latestResetRequestAt(userId: string): Promise<Date | null> {
+    const latest = await prisma.passwordResetToken.findFirst({ where: { userId }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
+    return latest?.createdAt ?? null;
+  },
+
+  /// The user's one live link: any earlier ones are removed with the new one stored.
+  async replaceResetToken(userId: string, tokenHash: string, expiresAt: Date): Promise<void> {
+    await prisma.$transaction([
+      prisma.passwordResetToken.deleteMany({ where: { userId } }),
+      prisma.passwordResetToken.create({ data: { userId, tokenHash, expiresAt } }),
+    ]);
+  },
+
+  findResetToken(tokenHash: string) {
+    return prisma.passwordResetToken.findUnique({ where: { tokenHash } });
+  },
+
+  /// True for exactly one caller per link.
+  async spendResetToken(id: string, at: Date): Promise<boolean> {
+    const { count } = await prisma.passwordResetToken.updateMany({ where: { id, usedAt: null }, data: { usedAt: at } });
+    return count === 1;
+  },
+
+  async deleteResetTokensForUser(userId: string): Promise<void> {
+    await prisma.passwordResetToken.deleteMany({ where: { userId } });
+  },
+
+  async deleteExpiredResetTokens(cutoff: Date): Promise<number> {
+    const { count } = await prisma.passwordResetToken.deleteMany({ where: { expiresAt: { lt: cutoff } } });
+    return count;
+  },
+
   updatePasswordHash(id: string, passwordHash: string) {
     return prisma.user.update({
       where: { id },

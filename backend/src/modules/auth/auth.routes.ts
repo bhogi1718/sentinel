@@ -7,6 +7,8 @@ import { authController } from "./auth.controller";
 import {
   changePasswordSchema,
   loginSchema,
+  passwordResetConfirmSchema,
+  passwordResetRequestSchema,
   refreshSchema,
   signupSchema,
   twoFactorDisableSchema,
@@ -39,6 +41,18 @@ authRouter.post(
   authRateLimiter,
   validateRequest(twoFactorDisableSchema),
   asyncHandler(authController.twoFactorDisable),
+);
+authRouter.post(
+  "/password-reset/request",
+  authRateLimiter,
+  validateRequest(passwordResetRequestSchema),
+  authController.requestPasswordReset,
+);
+authRouter.post(
+  "/password-reset/confirm",
+  authRateLimiter,
+  validateRequest(passwordResetConfirmSchema),
+  asyncHandler(authController.confirmPasswordReset),
 );
 authRouter.post("/refresh", authRateLimiter, validateRequest(refreshSchema), asyncHandler(authController.refresh));
 authRouter.post("/logout", validateRequest(refreshSchema), asyncHandler(authController.logout));

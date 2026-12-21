@@ -157,3 +157,12 @@ An account can require a six-digit code from an authenticator app (TOTP, RFC 623
 - **Guessing is limited** by the same lockout as passwords: the failure count is kept until the code is right too, and five wrong codes lock the account for 15 minutes.
 - **No replay:** the last accepted 30-second step is stored, and a code from that step or earlier is refused, so a code seen over a shoulder cannot be used again. One step of clock drift either way is allowed.
 - **Turning it off** (`POST /auth/2fa/disable`) needs the password and a current code, so a stolen session alone cannot remove it. Recovery codes are deleted with it.
+
+## Password reset
+
+"Forgot password?" on the login page asks for an email address. If an account uses it and email is set up, a link to `/reset-password?token=...` is sent; the answer to the request is identical either way and the email is sent after replying, so neither the response nor its timing says whether an address has an account.
+
+- **Email** goes through Resend's web API (`modules/email`). It is off unless `RESEND_API_KEY` and `EMAIL_FROM` are set (and `APP_URL` for the link's address, defaulting to the first `CORS_ORIGIN`); until then a request is logged and nothing is sent.
+- **The link:** 32 random bytes, stored only as a SHA-256 hash, valid for 60 minutes, usable once. Asking again replaces the older link, and at most one email goes out per minute per account.
+- **Using it** sets the new password, signs out every session and open console, lifts any lockout from earlier wrong guesses, and deletes the user's other links. Two requests with the same link cannot both succeed (the link is spent with a conditional update). Two-factor stays on: a reset does not remove the second factor.
+- **The demo account** is never reset: every demo visitor shares it.

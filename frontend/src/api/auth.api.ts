@@ -69,6 +69,14 @@ export const authApi = {
     await apiClient.post("/auth/2fa/disable", { password, code });
   },
 
+  async requestPasswordReset(email: string): Promise<void> {
+    await apiClient.post("/auth/password-reset/request", { email });
+  },
+
+  async confirmPasswordReset(token: string, newPassword: string): Promise<void> {
+    await apiClient.post("/auth/password-reset/confirm", { token, newPassword });
+  },
+
   async refresh(refreshToken: string): Promise<AuthTokens> {
     const response = await apiClient.post<{ success: true; data: AuthTokens }>("/auth/refresh", { refreshToken });
     return response.data.data;

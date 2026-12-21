@@ -47,6 +47,17 @@ export const twoFactorDisableSchema = z.object({
   }),
 });
 
+export const passwordResetRequestSchema = z.object({
+  body: z.object({ email: z.string().trim().toLowerCase().email("A valid email is required").max(254) }),
+});
+
+export const passwordResetConfirmSchema = z.object({
+  body: z.object({
+    token: z.string().min(20).max(200),
+    newPassword,
+  }),
+});
+
 export const refreshSchema = z.object({
   body: z.object({
     refreshToken: z.string().min(1, "Refresh token is required"),
@@ -70,5 +81,7 @@ export type LoginInput = z.infer<typeof loginSchema>["body"];
 export type TwoFactorLoginInput = z.infer<typeof twoFactorLoginSchema>["body"];
 export type TwoFactorEnableInput = z.infer<typeof twoFactorEnableSchema>["body"];
 export type TwoFactorDisableInput = z.infer<typeof twoFactorDisableSchema>["body"];
+export type PasswordResetRequestInput = z.infer<typeof passwordResetRequestSchema>["body"];
+export type PasswordResetConfirmInput = z.infer<typeof passwordResetConfirmSchema>["body"];
 export type RefreshInput = z.infer<typeof refreshSchema>["body"];
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>["body"];
