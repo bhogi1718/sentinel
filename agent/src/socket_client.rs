@@ -14,6 +14,7 @@ use crate::live_video::{self, VideoLease, VideoOffer, VideoStop};
 use crate::metrics::{self, MetricsRequest};
 use crate::processes::{self, ProcessListRequest};
 use crate::screenshot::{self, ScreenshotRequest};
+use crate::win_services::{self, ServiceControlRequest, ServicesListRequest};
 
 const RECONNECT_DELAY: Duration = Duration::from_secs(5);
 
@@ -196,6 +197,24 @@ impl SocketClient {
                         let force_reconnect = force_reconnect.clone();
                         Box::pin(async move {
                             tokio::spawn(handle_command(payload, client, force_reconnect));
+                        })
+                    }
+                })
+                .on("services:list:request", {
+                    let force_reconnect = force_reconnect.clone();
+                    move |payload, client| {
+                        let force_reconnect = force_reconnect.clone();
+                        Box::pin(async move {
+                            tokio::spawn(handle_services_list_request(payload, client, force_reconnect));
+                        })
+                    }
+                })
+                .on("services:control:request", {
+                    let force_reconnect = force_reconnect.clone();
+                    move |payload, client| {
+                        let force_reconnect = force_reconnect.clone();
+                        Box::pin(async move {
+                            tokio::spawn(handle_service_control_request(payload, client, force_reconnect));
                         })
                     }
                 })
@@ -520,6 +539,60 @@ async fn handle_process_list_request(payload: Payload, client: Client, force_rec
 
     if let Err(e) = client.emit("process:list:response", response_payload).await {
         error!("Failed to send process:list:response: {e}");
+        force_reconnect.notify_one();
+    }
+}
+
+/// The first JSON value of a text payload, parsed as `T`.
+fn parse_request<T: serde::de::DeserializeOwned>(payload: Payload, what: &str) -> Option<T> {
+    let Payload::Text(values) = payload else {
+        error!("{what} payload was not the expected Text variant");
+        return None;
+    };
+    let first = values.first()?;
+    match serde_json::from_value(first.clone()) {
+        Ok(request) => Some(request),
+        Err(e) => {
+            error!("Failed to parse {what} payload: {e}");
+            None
+        }
+    }
+}
+
+/// services:list:request -> services:list:response. A failed listing is
+/// answered with an error rather than silence, so the console doesn't wait.
+async fn handle_services_list_request(payload: Payload, client: Client, force_reconnect: Arc<Notify>) {
+    let Some(request) = parse_request::<ServicesListRequest>(payload, "services:list:request") else {
+        return;
+    };
+
+    let response = match win_services::list().await {
+        Some(services) => serde_json::json!({ "requestId": request.request_id, "services": services }),
+        None => serde_json::json!({ "requestId": request.request_id, "error": "Could not list the services" }),
+    };
+
+    if let Err(e) = client.emit("services:list:response", response).await {
+        error!("Failed to send services:list:response: {e}");
+        force_reconnect.notify_one();
+    }
+}
+
+/// services:control:request -> services:control:response.
+async fn handle_service_control_request(payload: Payload, client: Client, force_reconnect: Arc<Notify>) {
+    let Some(request) = parse_request::<ServiceControlRequest>(payload, "services:control:request") else {
+        return;
+    };
+
+    let outcome = win_services::control(&request.name, &request.action).await;
+    let response = serde_json::json!({
+        "requestId": request.request_id,
+        "success": outcome.success,
+        "error": outcome.error,
+        "state": outcome.state,
+    });
+
+    if let Err(e) = client.emit("services:control:response", response).await {
+        error!("Failed to send services:control:response: {e}");
         force_reconnect.notify_one();
     }
 }

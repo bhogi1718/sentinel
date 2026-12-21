@@ -26,6 +26,8 @@ export const PERMISSIONS = {
   /// Screenshots, live view and annotations.
   "screen:view": "ADMIN",
   "commands:send": "ADMIN",
+  /// Starting, stopping and restarting Windows services.
+  "services:manage": "ADMIN",
   /// Adding devices.
   "devices:manage": "ADMIN",
   "settings:manage": "ADMIN",
@@ -48,7 +50,7 @@ const ALL_PERMISSIONS = Object.keys(PERMISSIONS) as Permission[];
 /// role: each would change the demo for every other visitor (adding a
 /// device would even let a visitor connect a real agent and show its
 /// screen to everyone). See docs/architecture/demo-mode.md.
-const DEMO_RESTRICTED = new Set<Permission>(["devices:manage", "settings:manage", "members:manage", "org:manage", "alerts:manage"]);
+const DEMO_RESTRICTED = new Set<Permission>(["devices:manage", "settings:manage", "members:manage", "org:manage", "alerts:manage", "services:manage"]);
 
 /// Where the permission is being exercised. Only the demo organization
 /// narrows what a role allows.

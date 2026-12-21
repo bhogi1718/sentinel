@@ -51,7 +51,7 @@ What's left to build, in order. Each module gets its architecture agreed first, 
 
 ### 6. Windows services and event log
 
-- [ ] List services; start, stop and restart them (Admins and Owners, audited)
+- [x] List services; start, stop and restart them (Admins and Owners, audited)
 - [ ] Read-only Windows event log viewer with filters
 
 ### 7. Lost mode

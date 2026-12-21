@@ -16,6 +16,7 @@ export const PERMISSIONS = [
   "files:access",
   "screen:view",
   "commands:send",
+  "services:manage",
   "devices:manage",
   "settings:manage",
   "audit:view",

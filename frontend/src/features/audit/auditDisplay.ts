@@ -21,6 +21,7 @@ export const auditActionDisplay: Record<AuditAction, { label: string; icon: Icon
   MEMBER_LEFT: { label: "Left the organization", icon: "logout" },
   DEVICE_REMOVED: { label: "Removed a device", icon: "delete" },
   DEVICE_ADDED: { label: "Added a device", icon: "add" },
+  SERVICE_CONTROLLED: { label: "Changed a Windows service", icon: "settings" },
 };
 
 const ROLE_LABEL: Record<string, string> = { OWNER: "Owner", ADMIN: "Admin", VIEWER: "Viewer" };
@@ -73,6 +74,11 @@ export function auditDetail(entry: AuditEntry): string | null {
     case "FILE_DOWNLOADED": {
       const size = number(detail.sizeBytes);
       return [text(detail.path), size === undefined ? undefined : formatBytes(size)].filter(Boolean).join(" · ") || null;
+    }
+    case "SERVICE_CONTROLLED": {
+      const action = text(detail.action);
+      const service = text(detail.service);
+      return service ? `${action ? action[0].toUpperCase() + action.slice(1) : "Changed"} ${service}` : null;
     }
     case "COMMAND_SENT": {
       const command = text(detail.command);

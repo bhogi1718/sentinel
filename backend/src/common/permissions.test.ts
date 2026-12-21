@@ -6,6 +6,7 @@ const DEVICE_CONTROL: Permission[] = [
   "files:access",
   "screen:view",
   "commands:send",
+  "services:manage",
   "devices:manage",
   "settings:manage",
   "audit:view",

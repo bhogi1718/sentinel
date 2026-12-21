@@ -13,6 +13,8 @@ import { inventoryService } from "../../modules/inventory/inventory.service";
 import { inventoryReportSchema } from "../../modules/inventory/inventory.validation";
 import { metricsService } from "../../modules/metrics/metrics.service";
 import { metricsResponseSchema } from "../../modules/metrics/metrics.validation";
+import { winServiceService } from "../../modules/winservice/winservice.service";
+import { serviceControlResponseSchema, servicesListResponseSchema } from "../../modules/winservice/winservice.validation";
 import { processService } from "../../modules/process/process.service";
 import { processListResponseSchema } from "../../modules/process/process.validation";
 import { screenshotService } from "../../modules/screenshot/screenshot.service";
@@ -143,6 +145,24 @@ export function registerAgentNamespace(io: SocketIOServer): void {
       }
 
       metricsService.resolveResponse(device.id, parsed.data.requestId, parsed.data.metrics);
+    });
+
+    socket.on("services:list:response", (payload: unknown) => {
+      const parsed = servicesListResponseSchema.safeParse(payload);
+      if (!parsed.success) {
+        logger.error(`Received malformed services:list:response from device ${device.id}`);
+        return;
+      }
+      winServiceService.resolveList(device.id, parsed.data);
+    });
+
+    socket.on("services:control:response", (payload: unknown) => {
+      const parsed = serviceControlResponseSchema.safeParse(payload);
+      if (!parsed.success) {
+        logger.error(`Received malformed services:control:response from device ${device.id}`);
+        return;
+      }
+      winServiceService.resolveControl(device.id, parsed.data);
     });
 
     socket.on("process:list:response", (payload: unknown) => {

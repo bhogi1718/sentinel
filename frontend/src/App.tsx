@@ -61,6 +61,11 @@ const ProcessesPage = lazy(() =>
     default: m.ProcessesPage,
   })),
 );
+const ServicesPage = lazy(() =>
+  import("@/features/services/ServicesPage").then((m) => ({
+    default: m.ServicesPage,
+  })),
+);
 const SettingsPage = lazy(() =>
   import("@/features/settings/SettingsPage").then((m) => ({
     default: m.SettingsPage,
@@ -124,6 +129,14 @@ export function App() {
                   element={
                     <RequirePermission permission="processes:view">
                       <ProcessesPage />
+                    </RequirePermission>
+                  }
+                />
+                <Route
+                  path="services"
+                  element={
+                    <RequirePermission permission="processes:view">
+                      <ServicesPage />
                     </RequirePermission>
                   }
                 />
