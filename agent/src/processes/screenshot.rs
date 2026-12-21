@@ -187,9 +187,9 @@ mod tests {
         // garbage that happens to not error.
         assert_eq!(&png_bytes[0..8], &[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
 
-        let decoder = png::Decoder::new(png_bytes.as_slice());
+        let decoder = png::Decoder::new(std::io::Cursor::new(png_bytes.as_slice()));
         let mut reader = decoder.read_info().expect("should parse the header back out");
-        let mut decoded = vec![0u8; reader.output_buffer_size()];
+        let mut decoded = vec![0u8; reader.output_buffer_size().expect("the image fits in memory")];
         let info = reader.next_frame(&mut decoded).expect("should decode the image data");
 
         assert_eq!(info.width, width);
@@ -207,7 +207,7 @@ mod tests {
 
         assert_eq!(&png_bytes[0..8], &[0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
 
-        let decoder = png::Decoder::new(png_bytes.as_slice());
+        let decoder = png::Decoder::new(std::io::Cursor::new(png_bytes.as_slice()));
         let reader = decoder.read_info().expect("should parse the captured PNG header");
         let (width, height) = reader.info().size();
         assert!(width > 0 && height > 0, "captured image should have nonzero dimensions, got {width}x{height}");
