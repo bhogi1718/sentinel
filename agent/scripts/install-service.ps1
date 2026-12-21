@@ -85,7 +85,29 @@ function Remove-InstalledAgent {
         sc.exe delete $ServiceName | Out-Null
         Start-Sleep -Seconds 1
     }
-    Get-Process -Name "sentinel-agent-helper" -ErrorAction SilentlyContinue | Stop-Process -Force
+    # Its logon task restarts the helper when it is killed, so that goes first.
+    Stop-ScheduledTask -TaskName $HelperTaskName -ErrorAction SilentlyContinue
+    $helpers = @(Get-Process -Name "sentinel-agent-helper" -ErrorAction SilentlyContinue)
+    if ($helpers) {
+        $helpers | Stop-Process -Force -ErrorAction SilentlyContinue
+        $helpers | Wait-Process -Timeout 15 -ErrorAction SilentlyContinue
+    }
+}
+
+# Copies a file over an installed one. Windows (or antivirus) can keep an exe
+# locked for a moment after its process ends, and giving up then would leave
+# the machine with its old service removed and no new one.
+function Copy-WhenUnlocked($Source, $Destination) {
+    $deadline = (Get-Date).AddSeconds(30)
+    while ($true) {
+        try {
+            Copy-Item $Source $Destination -Force -ErrorAction Stop
+            return
+        } catch [System.IO.IOException] {
+            if ((Get-Date) -gt $deadline) { throw }
+            Start-Sleep -Milliseconds 500
+        }
+    }
 }
 
 # Older installs ran the service and helper straight from the build folder,
@@ -140,8 +162,8 @@ Write-Host "Copied agent.toml to $ConfigDest" -ForegroundColor Green
 # The helper is installed there too (it reads agent.toml next to itself);
 # it runs as the user and writes its log to %LOCALAPPDATA%\Sentinel Agent.
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
-Copy-Item $ExePath $InstalledExePath -Force
-Copy-Item $HelperExePath $InstalledHelperExePath -Force
+Copy-WhenUnlocked $ExePath $InstalledExePath
+Copy-WhenUnlocked $HelperExePath $InstalledHelperExePath
 Copy-Item $ConfigSource (Join-Path $InstallDir "agent.toml") -Force
 Write-Host "Installed the agent, its helper and agent.toml to $InstallDir" -ForegroundColor Green
 
