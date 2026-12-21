@@ -3,8 +3,9 @@ import path from "path";
 import { ApiError } from "../../common/ApiError";
 import { logger } from "../../config/logger";
 import { sendSuccess } from "../../common/ApiResponse";
-import { getAuditSubject, getDevice } from "../../common/requestContext";
+import { getAuditSubject, getDevice, getOrg, getUser } from "../../common/requestContext";
 import { auditService, failureReason } from "../audit/audit.service";
+import { downloadTickets, DOWNLOAD_TICKET_TTL_MS } from "./downloadTicket";
 import { DownloadFileQuery, ListFilesQuery } from "./file.validation";
 import { fileService } from "./file.service";
 
@@ -26,6 +27,21 @@ export const fileController = {
       { path: dirPath },
     );
     sendSuccess(res, entries);
+  },
+
+  /// Hands out a link that downloads one file once, within a minute. The
+  /// download itself is what gets audited.
+  createDownloadTicket(req: Request, res: Response): void {
+    const { path: filePath } = req.body as { path: string };
+    const user = getUser(req);
+    const ticket = downloadTickets.issue({
+      userId: user.id,
+      email: user.email,
+      orgId: getOrg(req).id,
+      deviceId: getDevice(req).id,
+      path: filePath,
+    });
+    sendSuccess(res, { ticket, expiresInSeconds: DOWNLOAD_TICKET_TTL_MS / 1000 });
   },
 
   /// Streams the file straight through as it arrives from the agent rather

@@ -152,7 +152,8 @@ POST   /api/orgs/:orgId/devices/:deviceId/commands
 GET    /api/orgs/:orgId/devices/:deviceId/commands  command history (new)
 GET    /api/orgs/:orgId/devices/:deviceId/processes
 GET    /api/orgs/:orgId/devices/:deviceId/files
-GET    /api/orgs/:orgId/devices/:deviceId/files/download
+POST   /api/orgs/:orgId/devices/:deviceId/files/download-ticket   (returns a single-use ticket, valid 60 s)
+GET    /api/orgs/:orgId/devices/:deviceId/files/download?ticket=...
 GET    /api/orgs/:orgId/devices/:deviceId/metrics
 POST   /api/orgs/:orgId/devices/:deviceId/screenshot
 

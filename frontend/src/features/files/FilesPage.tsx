@@ -24,6 +24,7 @@ export function FilesPage() {
   const isConnected = device.isOnline;
   const [currentPath, setCurrentPath] = useState("");
   const [search, setSearch] = useState("");
+  const [downloadError, setDownloadError] = useState<string | null>(null);
   const { data: entries, isLoading, isError, error, refetch } = useFiles(ref, currentPath, isConnected);
 
   const breadcrumbs = useMemo(() => {
@@ -38,6 +39,15 @@ export function FilesPage() {
     return [...filtered].sort((a, b) => Number(b.isDirectory) - Number(a.isDirectory));
   }, [entries, search]);
 
+  async function download(name: string): Promise<void> {
+    setDownloadError(null);
+    try {
+      window.location.assign(await fileApi.downloadUrl(ref, currentPath ? `${currentPath}/${name}` : name));
+    } catch (err) {
+      setDownloadError(extractErrorMessage(err));
+    }
+  }
+
   function openFolder(name: string): void {
     setCurrentPath((prev) => (prev ? `${prev}/${name}` : name));
     setSearch("");
@@ -46,6 +56,12 @@ export function FilesPage() {
   return (
     <div className="flex flex-col gap-md">
       <PageHeader title="Files" subtitle={`Browse and download from ${device.name}`} icon="folder" />
+
+      {downloadError && (
+        <p role="alert" className="text-body-sm text-error">
+          {downloadError}
+        </p>
+      )}
 
       {/* Breadcrumb path */}
       <div className="flex items-center gap-xs overflow-x-auto">
@@ -126,15 +142,18 @@ export function FilesPage() {
               {entry.isDirectory ? (
                 <Icon name="chevron_right" size={18} className="shrink-0 text-on-surface-variant/50" />
               ) : (
-                <a
-                  href={fileApi.downloadUrl(ref, currentPath ? `${currentPath}/${entry.name}` : entry.name)}
+                <button
+                  type="button"
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-primary"
                   title="Download"
                   aria-label={`Download ${entry.name}`}
-                  onClick={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void download(entry.name);
+                  }}
                 >
                   <Icon name="download" size={18} />
-                </a>
+                </button>
               )}
             </div>
           ))}

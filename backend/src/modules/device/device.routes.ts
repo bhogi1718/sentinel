@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { asyncHandler } from "../../common/asyncHandler";
-import { authGuardQuery } from "../../middleware/authGuard";
+import { downloadTicketGuard } from "../../middleware/authGuard";
 import { deviceContext } from "../../middleware/deviceContext";
 import { orgContext } from "../../middleware/orgContext";
 import { commandRateLimiter, downloadRateLimiter, screenshotRateLimiter } from "../../middleware/rateLimiter";
@@ -9,7 +9,7 @@ import { validateRequest } from "../../middleware/validateRequest";
 import { commandController } from "../command/command.controller";
 import { createCommandSchema, listCommandsSchema } from "../command/command.validation";
 import { fileController } from "../file/file.controller";
-import { downloadFileQuerySchema, listFilesQuerySchema } from "../file/file.validation";
+import { downloadFileQuerySchema, downloadTicketBodySchema, listFilesQuerySchema } from "../file/file.validation";
 import { metricsController } from "../metrics/metrics.controller";
 import { processController } from "../process/process.controller";
 import { screenshotController } from "../screenshot/screenshot.controller";
@@ -46,6 +46,13 @@ deviceScopedRouter.post(
   asyncHandler(commandController.create),
 );
 deviceScopedRouter.get("/processes", requirePermission("processes:view"), asyncHandler(processController.list));
+deviceScopedRouter.post(
+  "/files/download-ticket",
+  requirePermission("files:access"),
+  downloadRateLimiter,
+  validateRequest(downloadTicketBodySchema),
+  fileController.createDownloadTicket,
+);
 deviceScopedRouter.get(
   "/files",
   requirePermission("files:access"),
@@ -63,15 +70,16 @@ deviceScopedRouter.post(
 deviceRouter.use("/:deviceId", deviceContext, deviceScopedRouter);
 
 /// File downloads are plain browser navigations, which can't carry an
-/// Authorization header, so this one route authenticates from the ?token=
-/// query param instead (see authGuardQuery). Mounted at /api/orgs *ahead of*
-/// the header-authenticated /:orgId subtree, with the same org, permission
-/// and device checks spelled out explicitly.
+/// Authorization header, so this one route authenticates with the
+/// single-use ?ticket= issued by POST files/download-ticket (see
+/// downloadTicketGuard). Mounted at /api/orgs *ahead of* the
+/// header-authenticated /:orgId subtree, with the same org, permission and
+/// device checks spelled out explicitly.
 export const fileDownloadRouter = Router();
 
 fileDownloadRouter.get(
   "/:orgId/devices/:deviceId/files/download",
-  authGuardQuery,
+  downloadTicketGuard,
   orgContext,
   requirePermission("files:access"),
   deviceContext,
