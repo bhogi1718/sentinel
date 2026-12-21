@@ -12,7 +12,8 @@ export type AuditAction =
   | "MEMBER_REMOVED"
   | "MEMBER_LEFT"
   | "DEVICE_REMOVED"
-  | "DEVICE_ADDED";
+  | "DEVICE_ADDED"
+  | "SERVICE_CONTROLLED";
 
 export type AuditOutcome = "SUCCESS" | "FAILURE";
 

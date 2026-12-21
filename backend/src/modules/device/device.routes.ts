@@ -14,6 +14,8 @@ import { inventoryController } from "../inventory/inventory.controller";
 import { metricsController } from "../metrics/metrics.controller";
 import { metricsHistorySchema } from "../metrics/metrics.validation";
 import { processController } from "../process/process.controller";
+import { winServiceController } from "../winservice/winservice.controller";
+import { serviceControlSchema } from "../winservice/winservice.validation";
 import { screenshotController } from "../screenshot/screenshot.controller";
 import { deviceController } from "./device.controller";
 import { pairingRouter } from "../pairing/pairing.routes";
@@ -48,6 +50,14 @@ deviceScopedRouter.post(
   asyncHandler(commandController.create),
 );
 deviceScopedRouter.get("/processes", requirePermission("processes:view"), asyncHandler(processController.list));
+deviceScopedRouter.get("/services", requirePermission("processes:view"), asyncHandler(winServiceController.list));
+deviceScopedRouter.post(
+  "/services/:name/:action",
+  requirePermission("services:manage"),
+  commandRateLimiter,
+  validateRequest(serviceControlSchema),
+  asyncHandler(winServiceController.control),
+);
 deviceScopedRouter.post(
   "/files/download-ticket",
   requirePermission("files:access"),

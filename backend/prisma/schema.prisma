@@ -450,6 +450,7 @@ enum AuditAction {
   MEMBER_LEFT
   DEVICE_REMOVED
   DEVICE_ADDED
+  SERVICE_CONTROLLED
 }
 
 enum AuditOutcome {

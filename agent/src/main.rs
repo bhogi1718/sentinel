@@ -9,6 +9,7 @@ mod files;
 mod helper_ipc;
 mod live_video;
 mod inventory;
+mod win_services;
 mod metrics;
 mod pairing;
 mod processes;

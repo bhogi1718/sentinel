@@ -66,6 +66,7 @@ export function DeviceLayout() {
   const tabs: Tab[] = [
     { to: routes.device(org.id, deviceId), label: "Overview", icon: "dashboard", end: true },
     ...(can("processes:view") ? [{ to: routes.deviceProcesses(org.id, deviceId), label: "Processes", icon: "terminal" as const }] : []),
+    ...(can("processes:view") ? [{ to: routes.deviceServices(org.id, deviceId), label: "Services", icon: "settings" as const }] : []),
     ...(can("files:access") ? [{ to: routes.deviceFiles(org.id, deviceId), label: "Files", icon: "folder" as const }] : []),
   ];
 
