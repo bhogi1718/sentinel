@@ -10,6 +10,25 @@ export const authRepository = {
     );
   },
 
+  /// Counts one more wrong password and returns the new total.
+  async recordFailedLogin(userId: string): Promise<number> {
+    const user = await prisma.user.update({
+      where: { id: userId },
+      data: { failedLoginCount: { increment: 1 } },
+      select: { failedLoginCount: true },
+    });
+    return user.failedLoginCount;
+  },
+
+  /// Locks the account until `until` and starts the count over.
+  async lockAccount(userId: string, until: Date): Promise<void> {
+    await prisma.user.update({ where: { id: userId }, data: { lockedUntil: until, failedLoginCount: 0 } });
+  },
+
+  async clearFailedLogins(userId: string): Promise<void> {
+    await prisma.user.update({ where: { id: userId }, data: { lockedUntil: null, failedLoginCount: 0 } });
+  },
+
   /// A new account and its first organization, with the account as Owner -
   /// one nested write, so it all exists or none of it does.
   createUserWithOrganization(params: {

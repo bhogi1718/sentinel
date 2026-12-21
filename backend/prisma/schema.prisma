@@ -10,12 +10,16 @@ datasource db {
 /// A person who can sign in. What they can see and do is decided entirely
 /// by their memberships - a user with no membership has access to nothing.
 model User {
-  id           String   @id @default(uuid())
-  email        String   @unique
-  name         String?
-  passwordHash String
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id               String    @id @default(uuid())
+  email            String    @unique
+  name             String?
+  passwordHash     String
+  /// Consecutive wrong passwords; reset on a correct one. At the limit the
+  /// account is locked until lockedUntil (see auth.service.ts).
+  failedLoginCount Int       @default(0)
+  lockedUntil      DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
   refreshTokens     RefreshToken[]
   memberships       Membership[]
@@ -71,10 +75,10 @@ model Organization {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  memberships Membership[]
-  devices     Device[]
-  settings    OrganizationSettings?
-  auditEvents AuditEvent[]
+  memberships  Membership[]
+  devices      Device[]
+  settings     OrganizationSettings?
+  auditEvents  AuditEvent[]
   invitations  Invitation[]
   pairingCodes PairingCode[]
 
