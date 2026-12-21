@@ -16,7 +16,7 @@ const mockedDeviceRepo = vi.mocked(deviceRepository, true);
 
 const USER = { id: "user-1", email: "user@example.com" };
 const TARGET = { orgId: "org-1", deviceId: "device-1" };
-const DEVICE = { id: "device-1", orgId: "org-1", name: "Laptop", isOnline: true, lastSeenAt: null, createdAt: new Date() };
+const DEVICE = { id: "device-1", orgId: "org-1", name: "Laptop", isOnline: true, lastSeenAt: null, agentVersion: null, createdAt: new Date() };
 
 beforeEach(() => {
   vi.clearAllMocks();

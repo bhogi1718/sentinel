@@ -12,5 +12,6 @@ export interface OrgDevice {
   name: string;
   isOnline: boolean;
   lastSeenAt: Date | null;
+  agentVersion: string | null;
   createdAt: Date;
 }

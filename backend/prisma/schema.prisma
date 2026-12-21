@@ -211,14 +211,16 @@ model OrganizationSettings {
 /// A laptop running the Sentinel Rust agent. The agent authenticates with
 /// its own token (stored hashed), which also determines its organization.
 model Device {
-  id         String       @id @default(uuid())
-  orgId      String
-  org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  name       String
-  tokenHash  String       @unique
-  isOnline   Boolean      @default(false)
-  lastSeenAt DateTime?
-  createdAt  DateTime     @default(now())
+  id           String       @id @default(uuid())
+  orgId        String
+  org          Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name         String
+  tokenHash    String       @unique
+  isOnline     Boolean      @default(false)
+  lastSeenAt   DateTime?
+  /// The agent's own version, as it reported on its last connection.
+  agentVersion String?
+  createdAt    DateTime     @default(now())
 
   events        Event[]
   commands      Command[]

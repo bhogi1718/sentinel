@@ -8,6 +8,7 @@ const orgDeviceSelect = {
   name: true,
   isOnline: true,
   lastSeenAt: true,
+  agentVersion: true,
   createdAt: true,
 } as const;
 
@@ -42,10 +43,15 @@ export const deviceRepository = {
 
   /// Last-known connection state, kept as a record only - whether a device
   /// is reachable comes from realtime/presence, never from this column.
-  setOnlineStatus(id: string, isOnline: boolean) {
+  setOnlineStatus(id: string, isOnline: boolean, agentVersion?: string | null) {
     return prisma.device.updateMany({
       where: { id },
-      data: { isOnline, ...(isOnline ? { lastSeenAt: new Date() } : {}) },
+      data: {
+        isOnline,
+        ...(isOnline ? { lastSeenAt: new Date() } : {}),
+        // Only set when the agent said so; an older agent that doesn't keeps its last value.
+        ...(agentVersion ? { agentVersion } : {}),
+      },
     });
   },
 

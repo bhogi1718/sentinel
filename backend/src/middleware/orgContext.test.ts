@@ -31,6 +31,7 @@ const DEVICE = {
   name: "Laptop",
   isOnline: true,
   lastSeenAt: null,
+  agentVersion: null,
   createdAt: new Date(),
 };
 

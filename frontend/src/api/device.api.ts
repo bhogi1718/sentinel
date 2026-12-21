@@ -7,6 +7,7 @@ export interface Device {
   name: string;
   isOnline: boolean;
   lastSeenAt: string | null;
+  agentVersion: string | null;
   createdAt: string;
 }
 
