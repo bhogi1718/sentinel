@@ -22,6 +22,7 @@ export const routes = {
   deviceFiles: (orgId: string, deviceId: string) => `/o/${orgId}/devices/${deviceId}/files`,
   events: (orgId: string) => `/o/${orgId}/events`,
   alerts: (orgId: string) => `/o/${orgId}/alerts`,
+  programs: (orgId: string) => `/o/${orgId}/programs`,
   audit: (orgId: string) => `/o/${orgId}/audit`,
   settings: (orgId: string) => `/o/${orgId}/settings`,
 };

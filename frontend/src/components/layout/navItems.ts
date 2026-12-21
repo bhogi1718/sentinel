@@ -23,6 +23,7 @@ export function navItemsFor(orgId: string, can: (permission: Permission) => bool
     { to: routes.dashboard(orgId), label: "Overview", shortLabel: "Home", icon: "dashboard", end: true },
     { to: routes.devices(orgId), label: "Devices", shortLabel: "Devices", icon: "devices" },
     { to: routes.events(orgId), label: "Activity", shortLabel: "Activity", icon: "notifications" },
+    { to: routes.programs(orgId), label: "Programs", shortLabel: "Programs", icon: "search" },
     { to: routes.alerts(orgId), label: "Alerts", shortLabel: "Alerts", icon: "warning" },
     { to: routes.audit(orgId), label: "Audit log", shortLabel: "Audit", icon: "policy", permission: "audit:view" },
     { to: routes.settings(orgId), label: "Settings", shortLabel: "Settings", icon: "settings" },

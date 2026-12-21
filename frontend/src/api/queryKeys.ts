@@ -7,6 +7,8 @@ import type { ListEventsParams } from "./events.api";
 /// one organization can never be served from another's cache entry.
 export const queryKeys = {
   twoFactor: ["two-factor"] as const,
+  inventory: (deviceId: string) => ["device", deviceId, "inventory"] as const,
+  programSearch: (orgId: string, q: string) => ["organizations", orgId, "programs", q] as const,
   alertsAll: (orgId: string) => ["organizations", orgId, "alerts"] as const,
   alerts: (orgId: string, state: string) => ["organizations", orgId, "alerts", "list", state] as const,
   alertRules: (orgId: string) => ["organizations", orgId, "alerts", "rules"] as const,

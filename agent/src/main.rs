@@ -8,6 +8,7 @@ mod files;
 #[allow(dead_code)]
 mod helper_ipc;
 mod live_video;
+mod inventory;
 mod metrics;
 mod pairing;
 mod processes;

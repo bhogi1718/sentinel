@@ -1,6 +1,6 @@
 [package]
 name = "sentinel-agent"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 
 [[bin]]
@@ -12,7 +12,7 @@ name = "sentinel-agent-helper"
 path = "src/helper_main.rs"
 
 [dependencies]
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "signal", "net", "io-util"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "signal", "net", "io-util", "process"] }
 tokio-util = "0.7"
 rust_socketio = { version = "0.6", features = ["async"] }
 serde = { version = "1", features = ["derive"] }

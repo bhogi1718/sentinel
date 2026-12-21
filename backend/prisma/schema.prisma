@@ -227,6 +227,8 @@ model Device {
   metricSamples MetricSample[]
   alertRules    AlertRule[]
   alerts        Alert[]
+  inventory     DeviceInventory?
+  programs      InstalledProgram[]
 
   // Target of the composite foreign keys on Event and Command: they
   // reference (id, orgId) together, so the database itself rejects a row
@@ -252,6 +254,45 @@ model MetricSample {
   @@index([deviceId, sampledAt])
   @@index([sampledAt])
   @@map("metric_samples")
+}
+
+/// What the laptop is, as its agent last reported it (see
+/// modules/inventory). One row per device, replaced on each report.
+model DeviceInventory {
+  deviceId     String   @id
+  orgId        String
+  device       Device   @relation(fields: [deviceId, orgId], references: [id, orgId], onDelete: Cascade)
+  manufacturer String?
+  model        String?
+  serialNumber String?
+  cpuName      String?
+  cpuCores     Int?
+  memoryBytes  BigInt?
+  osName       String?
+  osVersion    String?
+  osBuild      String?
+  /// [{ model, sizeBytes }]
+  disks        Json
+  collectedAt  DateTime @default(now())
+
+  @@unique([deviceId, orgId])
+  @@map("device_inventory")
+}
+
+/// One installed program on one device, from the same report. Searchable
+/// across the organization.
+model InstalledProgram {
+  id        String  @id @default(uuid())
+  orgId     String
+  deviceId  String
+  device    Device  @relation(fields: [deviceId, orgId], references: [id, orgId], onDelete: Cascade)
+  name      String
+  version   String?
+  publisher String?
+
+  @@index([deviceId])
+  @@index([orgId, name])
+  @@map("installed_programs")
 }
 
 enum AlertKind {

@@ -46,8 +46,8 @@ What's left to build, in order. Each module gets its architecture agreed first, 
 
 ### 5. Hardware and software inventory
 
-- [ ] Model, serial number, CPU, memory, disks and Windows version
-- [ ] Installed programs, with search across the organization
+- [x] Model, serial number, CPU, memory, disks and Windows version
+- [x] Installed programs, with search across the organization
 
 ### 6. Windows services and event log
 
