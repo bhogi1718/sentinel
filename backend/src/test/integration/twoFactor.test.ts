@@ -112,7 +112,9 @@ describe("signing in with two-factor on", () => {
 
     const res = await login();
     const data = (res.body as { data: Record<string, unknown> }).data;
-    expect(data).toEqual({ twoFactorRequired: true, challengeToken: expect.any(String) });
+    expect(Object.keys(data).sort()).toEqual(["challengeToken", "twoFactorRequired"]);
+    expect(data.twoFactorRequired).toBe(true);
+    expect(typeof data.challengeToken).toBe("string");
   });
 
   it("signs in with the right code, once", async () => {
