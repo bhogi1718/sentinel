@@ -9,7 +9,9 @@ import { agentPairingRouter } from "./modules/pairing/pairing.routes";
 import { demoRouter } from "./modules/demo/demo.routes";
 import { publicInvitationRouter } from "./modules/invitation/invitation.routes";
 import { organizationRouter } from "./modules/organization/organization.routes";
+import { asyncHandler } from "./common/asyncHandler";
 import { sendSuccess } from "./common/ApiResponse";
+import { prisma } from "./prisma/client";
 
 export function createApp(): Application {
   const app = express();
@@ -29,9 +31,17 @@ export function createApp(): Application {
   app.use(express.json({ limit: "1mb" }));
   app.use(generalRateLimiter);
 
-  app.get("/health", (_req, res) => {
-    sendSuccess(res, { status: "ok", timestamp: new Date().toISOString() });
-  });
+  app.get(
+    "/health",
+    asyncHandler(async (_req, res) => {
+      try {
+        await prisma.$queryRaw`SELECT 1`;
+        sendSuccess(res, { status: "ok", timestamp: new Date().toISOString() });
+      } catch {
+        res.status(503).json({ success: false, error: { message: "Database unreachable" } });
+      }
+    }),
+  );
 
   app.use("/api/auth", authRouter);
   app.use("/api/demo", demoRouter);

@@ -20,7 +20,6 @@ reach the agent's pipes.
 
 These are tracked in [PRODUCT_AUDIT.md](PRODUCT_AUDIT.md) and not yet fixed:
 
-- Dependency advisories in the backend's install-time tooling (audit M1).
 - Refresh tokens are stored in browser local storage (audit H2).
 
 Reports about these are still welcome; they just won't be news.

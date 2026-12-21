@@ -4,6 +4,8 @@ mod commands;
 mod config;
 mod events;
 mod files;
+// Shared by both binaries; each uses only its half.
+#[allow(dead_code)]
 mod helper_ipc;
 mod live_video;
 mod metrics;

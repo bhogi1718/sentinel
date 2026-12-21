@@ -1,8 +1,8 @@
 import { NextFunction, Request, Response } from "express";
-import { AnyZodObject, ZodError } from "zod";
+import { ZodError, ZodObject } from "zod";
 import { ApiError } from "../common/ApiError";
 
-export function validateRequest(schema: AnyZodObject) {
+export function validateRequest(schema: ZodObject) {
   return (req: Request, _res: Response, next: NextFunction): void => {
     try {
       // AnyZodObject.parse returns `any` - the `as` narrows it to the only
