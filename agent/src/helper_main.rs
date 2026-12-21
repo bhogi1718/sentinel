@@ -19,15 +19,17 @@
 mod annotation_overlay;
 mod helper_ipc;
 mod stream_indicator;
+mod video_sender;
 mod processes {
     pub mod screenshot;
     pub mod windows_apps;
 }
 
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::windows::named_pipe::ServerOptions;
+use tokio::net::windows::named_pipe::{NamedPipeServer, ServerOptions};
+use windows::Win32::UI::HiDpi::{SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2};
 
-use helper_ipc::{HelperRequest, ScreenshotHeader, StreamFrameHeader, WindowedPidsResponse};
+use helper_ipc::{HelperRequest, ScreenshotHeader, StreamFrameHeader, VideoAnswer, WindowedPidsResponse};
 
 /// Requests are newline-terminated JSON - this bounds how much the server
 /// will buffer from a client before giving up, so a misbehaving or
@@ -47,15 +49,18 @@ async fn main() {
 
     tracing::info!("Sentinel Agent Helper starting, listening on {}", helper_ipc::PIPE_NAME);
 
+    // Before anything creates a window or measures the screen: without this,
+    // Windows reports a scaled-down desktop on displays set to 125% or more,
+    // which misplaces the overlay and makes fast screen capture refuse to run.
+    unsafe {
+        let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    }
+
     // Owns the on-screen "being viewed" banner shown while a live view is
     // active. Runs on its own thread with its own window message loop.
-    // Can be turned off by the device owner via `show_view_indicator =
-    // false` in agent.toml (default on).
-    if show_view_indicator() {
-        stream_indicator::spawn();
-    } else {
-        tracing::info!("On-screen 'being viewed' indicator disabled by config");
-    }
+    // Deliberately not configurable: whoever is at the laptop can always see
+    // that it is being watched.
+    stream_indicator::spawn();
 
     // Owns the transparent, click-through shared-annotation overlay.
     annotation_overlay::spawn();
@@ -99,19 +104,27 @@ async fn main() {
             }
         };
 
-        if let Err(e) = handle_request(&mut server, request).await {
-            tracing::error!("Failed to handle request: {e}");
+        // Answering a video offer takes a second or two (it collects network
+        // routes), so it gets its own task: other requests, including the
+        // list that keeps running views alive, must not wait for it.
+        if matches!(request, HelperRequest::VideoOffer { .. }) {
+            tokio::spawn(serve(server, request));
+        } else {
+            serve(server, request).await;
         }
+    }
+}
 
-        if let Err(e) = server.shutdown().await {
-            tracing::warn!("Failed to shut down pipe after write: {e}");
-        }
+/// Answers one request and closes its connection. A pipe instance is
+/// single-use per client - the loop in main creates the next one, the pattern
+/// the tokio named_pipe docs recommend for a "listen forever" server.
+async fn serve(mut server: NamedPipeServer, request: HelperRequest) {
+    if let Err(e) = handle_request(&mut server, request).await {
+        tracing::error!("Failed to handle request: {e}");
+    }
 
-        // ServerOptions::create's handle is single-use per client - the
-        // loop re-creates the pipe instance for the next connection, same
-        // pattern the tokio named_pipe docs recommend for a "listen
-        // forever" server.
-        drop(server);
+    if let Err(e) = server.shutdown().await {
+        tracing::warn!("Failed to shut down pipe after write: {e}");
     }
 }
 
@@ -122,7 +135,11 @@ async fn main() {
 /// filename prefix so the two processes sharing that folder don't collide.
 /// The returned guard must be held for the process lifetime.
 fn init_helper_logging() -> Option<tracing_appender::non_blocking::WorkerGuard> {
-    let filter = tracing_subscriber::EnvFilter::from_default_env().add_directive("info".parse().unwrap());
+    // libwebrtc logs every unreachable network route it tries, several lines
+    // a second; what matters is reported by video_sender itself.
+    let filter = tracing_subscriber::EnvFilter::from_default_env()
+        .add_directive("info".parse().unwrap())
+        .add_directive("libwebrtc=off".parse().unwrap());
 
     #[cfg(debug_assertions)]
     {
@@ -170,37 +187,9 @@ fn helper_log_dir() -> std::path::PathBuf {
     }
 }
 
-/// Whether to show the on-screen "being viewed" banner during a live view.
-/// Reads `show_view_indicator` from agent.toml next to the helper exe
-/// (where install-service.ps1 copies it). Defaults to true - the indicator
-/// is shown unless the owner explicitly opts out - and defaults to true on
-/// any read/parse error too, so a missing or malformed config never
-/// silently disables the affordance.
-fn show_view_indicator() -> bool {
-    #[derive(serde::Deserialize)]
-    struct IndicatorConfig {
-        #[serde(default = "yes")]
-        show_view_indicator: bool,
-    }
-    fn yes() -> bool {
-        true
-    }
-
-    let config_path = std::env::current_exe()
-        .ok()
-        .and_then(|exe| exe.parent().map(|dir| dir.join("agent.toml")));
-
-    let Some(path) = config_path else { return true };
-    let Ok(contents) = std::fs::read_to_string(&path) else { return true };
-    match toml::from_str::<IndicatorConfig>(&contents) {
-        Ok(cfg) => cfg.show_view_indicator,
-        Err(_) => true,
-    }
-}
-
 /// Reads a single newline-terminated JSON request line from the client.
 async fn read_request(
-    server: &mut tokio::net::windows::named_pipe::NamedPipeServer,
+    server: &mut NamedPipeServer,
 ) -> Result<HelperRequest, String> {
     let mut buf = Vec::new();
     let mut byte = [0u8; 1];
@@ -223,7 +212,7 @@ async fn read_request(
 }
 
 async fn handle_request(
-    server: &mut tokio::net::windows::named_pipe::NamedPipeServer,
+    server: &mut NamedPipeServer,
     request: HelperRequest,
 ) -> Result<(), String> {
     match request {
@@ -287,6 +276,21 @@ async fn handle_request(
             if !jpeg_bytes.is_empty() {
                 server.write_all(&jpeg_bytes).await.map_err(|e| format!("failed to write JPEG bytes: {e}"))?;
             }
+        }
+        HelperRequest::VideoOffer { view_id, sdp, ice_servers } => {
+            let answer = match video_sender::answer(view_id, sdp, ice_servers).await {
+                Ok(sdp) => VideoAnswer { sdp: Some(sdp), error: None },
+                Err(e) => {
+                    tracing::warn!("Could not start live video: {e}");
+                    VideoAnswer { sdp: None, error: Some(e) }
+                }
+            };
+            let payload = serde_json::to_vec(&answer).map_err(|e| format!("failed to serialize video answer: {e}"))?;
+            server.write_all(&payload).await.map_err(|e| format!("failed to write video answer: {e}"))?;
+        }
+        HelperRequest::VideoSync { view_ids } => {
+            // Closing a connection waits on WebRTC's own threads.
+            let _ = tokio::task::spawn_blocking(move || video_sender::sync(&view_ids)).await;
         }
         HelperRequest::Annotate { shapes } => {
             // Display-only: hand the shapes to the overlay window. No

@@ -6,9 +6,9 @@
 //
 // Mechanics: the helper handles screen captures as independent pipe
 // requests and has no long-lived notion of a "session", so instead of
-// being told start/stop, this module is pinged (notify_active) on every
-// StreamFrame request and shows the banner whenever frames have been asked
-// for recently (within ACTIVE_WINDOW). A dedicated thread owns the window
+// being told start/stop, this module is pinged (notify_active) for every
+// frame - a StreamFrame request, or one captured for live video - and shows
+// the banner whenever there was one recently (within ACTIVE_WINDOW). A dedicated thread owns the window
 // and its message loop (a Win32 window must be serviced on the thread that
 // created it); a 500ms timer polls the last-active timestamp and shows or
 // hides the banner accordingly.
@@ -19,10 +19,11 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use windows::core::w;
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::{
-    BeginPaint, CreateSolidBrush, DrawTextW, EndPaint, FillRect, SetBkMode, SetTextColor, DT_CENTER, DT_SINGLELINE,
-    DT_VCENTER, PAINTSTRUCT, TRANSPARENT,
+    BeginPaint, CreateFontW, CreateSolidBrush, DeleteObject, DrawTextW, EndPaint, FillRect, SelectObject, SetBkMode,
+    SetTextColor, DT_CENTER, DT_SINGLELINE, DT_VCENTER, FW_SEMIBOLD, PAINTSTRUCT, TRANSPARENT,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::Win32::UI::HiDpi::GetDpiForSystem;
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DispatchMessageW, GetClientRect, GetMessageW, GetSystemMetrics, RegisterClassW,
     SetLayeredWindowAttributes, SetTimer, SetWindowPos, ShowWindow, TranslateMessage, HWND_TOPMOST, LWA_ALPHA,
@@ -39,9 +40,17 @@ static LAST_ACTIVE_MS: AtomicU64 = AtomicU64::new(0);
 /// a few seconds of a stream actually stopping.
 const ACTIVE_WINDOW_MS: u64 = 2500;
 
-const BANNER_WIDTH: i32 = 300;
+// Sizes at 100% display scaling; see `scaled`.
+const BANNER_WIDTH: i32 = 320;
 const BANNER_HEIGHT: i32 = 40;
 const BANNER_TOP_MARGIN: i32 = 12;
+const TEXT_HEIGHT: i32 = 16;
+
+/// A size in real pixels at the display's scaling (the helper is DPI-aware,
+/// so Windows doesn't enlarge its windows for it).
+fn scaled(size: i32) -> i32 {
+    size * unsafe { GetDpiForSystem() } as i32 / 96
+}
 
 fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
@@ -86,7 +95,7 @@ unsafe fn run() -> Result<(), String> {
     }
 
     let screen_width = GetSystemMetrics(SM_CXSCREEN);
-    let x = ((screen_width - BANNER_WIDTH) / 2).max(0);
+    let x = ((screen_width - scaled(BANNER_WIDTH)) / 2).max(0);
 
     let hwnd = CreateWindowExW(
         WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_LAYERED | WS_EX_TRANSPARENT,
@@ -94,9 +103,9 @@ unsafe fn run() -> Result<(), String> {
         w!("Sentinel"),
         WS_POPUP,
         x,
-        BANNER_TOP_MARGIN,
-        BANNER_WIDTH,
-        BANNER_HEIGHT,
+        scaled(BANNER_TOP_MARGIN),
+        scaled(BANNER_WIDTH),
+        scaled(BANNER_HEIGHT),
         None,
         None,
         instance,
@@ -143,12 +152,19 @@ extern "system" fn wnd_proc(hwnd: HWND, message: u32, wparam: WPARAM, lparam: LP
                 // Red background.
                 let brush = CreateSolidBrush(COLORREF(0x0000C8)); // BGR: strong red
                 FillRect(hdc, &rect, brush);
+                let _ = DeleteObject(brush);
 
                 SetBkMode(hdc, TRANSPARENT);
                 SetTextColor(hdc, COLORREF(0x00FFFFFF)); // white
 
+                let font = CreateFontW(-scaled(TEXT_HEIGHT), 0, 0, 0, FW_SEMIBOLD.0 as i32, 0, 0, 0, 1, 0, 0, 5, 0, w!("Segoe UI"));
+                let previous = SelectObject(hdc, font);
+
                 let mut text: Vec<u16> = "\u{25CF}  This screen is being viewed remotely".encode_utf16().collect();
                 DrawTextW(hdc, &mut text, &mut rect, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+
+                SelectObject(hdc, previous);
+                let _ = DeleteObject(font);
 
                 let _ = EndPaint(hwnd, &ps);
                 LRESULT(0)

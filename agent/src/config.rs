@@ -15,17 +15,6 @@ pub struct Config {
     /// under LocalSystem - its own USERPROFILE points at the SYSTEM
     /// profile, not the interactive user's actual home directory.
     pub browse_root: String,
-    /// Whether the per-session helper shows the on-screen "being viewed"
-    /// banner during a live view. Defaults to true (shown). The device
-    /// owner can set this to false to suppress it. Read by the helper
-    /// directly from agent.toml; present here so the schema is complete and
-    /// `toml::from_str` for the service doesn't treat it as unknown.
-    #[serde(default = "default_show_view_indicator")]
-    pub show_view_indicator: bool,
-}
-
-fn default_show_view_indicator() -> bool {
-    true
 }
 
 fn default_battery_low_threshold() -> u8 {
@@ -41,5 +30,19 @@ impl Config {
         let contents = std::fs::read_to_string(path)
             .map_err(|e| format!("Failed to read config file at {}: {e}", path.display()))?;
         toml::from_str(&contents).map_err(|e| format!("Failed to parse config file: {e}"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_old_config_that_hid_the_viewing_banner_still_loads() {
+        let config: Config = toml::from_str(
+            "server_url = 'https://x'\ndevice_token = 't'\nbrowse_root = 'C:\\Users\\me'\nshow_view_indicator = false\n",
+        )
+        .expect("a removed setting must not stop the agent");
+        assert_eq!(config.browse_root, "C:\\Users\\me");
     }
 }

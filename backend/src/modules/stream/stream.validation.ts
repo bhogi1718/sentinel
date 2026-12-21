@@ -40,6 +40,18 @@ export const streamStopSchema = z.object({
   deviceId: z.string().min(1),
 });
 
+/// A WebRTC session description. Real ones are a few KB; the cap leaves room
+/// for unusual networks while fitting the agent's 64 KiB helper request.
+const sdpSchema = z.string().min(1).max(32_000).startsWith("v=0");
+
+export const videoStartSchema = deviceTargetSchema.extend({ sdp: sdpSchema });
+
+/// The agent's reply to a video:offer: its answer, or why there is none.
+export const videoAnswerSchema = z.union([
+  z.object({ viewId: z.string().uuid(), sdp: sdpSchema }),
+  z.object({ viewId: z.string().uuid(), error: z.string().max(500) }),
+]);
+
 export const annotationUpdateSchema = z.object({
   deviceId: z.string().min(1),
   shapes: z.array(wireShapeSchema).max(MAX_SHAPES),
@@ -50,4 +62,5 @@ export const annotationClearSchema = z.object({
 });
 
 export type DeviceTarget = z.infer<typeof deviceTargetSchema>;
+export type VideoAnswer = z.infer<typeof videoAnswerSchema>;
 export type AnnotationUpdate = z.infer<typeof annotationUpdateSchema>;

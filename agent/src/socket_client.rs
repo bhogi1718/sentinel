@@ -10,6 +10,7 @@ use crate::commands::executor;
 use crate::commands::{CommandRequest, CommandType};
 use crate::events::types::{EventType, ReportedEvent};
 use crate::files::{self, FileDownloadRequest, FileListRequest};
+use crate::live_video::{self, VideoLease, VideoOffer, VideoStop};
 use crate::metrics::{self, MetricsRequest};
 use crate::processes::{self, ProcessListRequest};
 use crate::screenshot::{self, ScreenshotRequest};
@@ -137,7 +138,9 @@ impl SocketClient {
     /// misbehaves - can ever block the read loop again.
     pub async fn connect(&self) -> (Client, oneshot::Receiver<()>, Arc<Notify>, LastActivity) {
         loop {
-            let auth = serde_json::json!({ "token": self.device_token });
+            // The backend only offers live video to agents that say they can
+            // send it; to an older one it asks for still frames.
+            let auth = serde_json::json!({ "token": self.device_token, "capabilities": ["video"] });
             let (disconnect_tx, disconnect_rx) = oneshot::channel::<()>();
             let disconnect_tx = std::sync::Arc::new(std::sync::Mutex::new(Some(disconnect_tx)));
             let (ready_tx, ready_rx) = oneshot::channel::<()>();
@@ -261,6 +264,34 @@ impl SocketClient {
                         })
                     }
                 })
+                // The view lists are updated inline, before any await, so
+                // these three take effect in the order they were sent.
+                .on("video:offer", {
+                    let force_reconnect = force_reconnect.clone();
+                    move |payload, client| {
+                        let force_reconnect = force_reconnect.clone();
+                        Box::pin(async move {
+                            if let Some(offer) = parse_payload::<VideoOffer>("video:offer", payload) {
+                                live_video::allow(&offer.view_id);
+                                tokio::spawn(handle_video_offer(offer, client, force_reconnect));
+                            }
+                        })
+                    }
+                })
+                .on("video:stop", |payload, _client| {
+                    Box::pin(async move {
+                        if let Some(stop) = parse_payload::<VideoStop>("video:stop", payload) {
+                            live_video::stop(&stop.view_id);
+                        }
+                    })
+                })
+                .on("video:lease", |payload, _client| {
+                    Box::pin(async move {
+                        if let Some(lease) = parse_payload::<VideoLease>("video:lease", payload) {
+                            live_video::renew(&lease.view_ids);
+                        }
+                    })
+                })
                 .on("annotation:update", {
                     move |payload, _client| {
                         Box::pin(async move {
@@ -286,6 +317,9 @@ impl SocketClient {
                             // Stop any in-flight live view: its frames would
                             // only fail to emit on this dead socket anyway.
                             cancel_active_stream(&active_stream);
+                            // Live video doesn't use this socket, but the
+                            // backend can no longer say who may watch.
+                            live_video::stop_all();
                             if let Some(tx) = disconnect_tx.lock().unwrap().take() {
                                 let _ = tx.send(());
                             }
@@ -750,6 +784,33 @@ async fn handle_screenshot_request(payload: Payload, client: Client, force_recon
                 force_reconnect.notify_one();
             }
         }
+    }
+}
+
+/// The first value of a text event, as `T`. Logs and returns None otherwise.
+fn parse_payload<T: serde::de::DeserializeOwned>(event: &str, payload: Payload) -> Option<T> {
+    let Payload::Text(values) = payload else {
+        error!("{event} payload was not the expected Text variant");
+        return None;
+    };
+    let first = values.into_iter().next()?;
+    serde_json::from_value(first).map_err(|e| error!("Failed to parse {event} payload: {e}")).ok()
+}
+
+/// Has the helper answer a viewer's video offer and sends the answer back.
+async fn handle_video_offer(offer: VideoOffer, client: Client, force_reconnect: Arc<Notify>) {
+    let view_id = offer.view_id.clone();
+    let reply = match live_video::answer(offer).await {
+        Ok(sdp) => serde_json::json!({ "viewId": view_id, "sdp": sdp }),
+        Err(message) => {
+            warn!("Live video could not start (view {view_id}): {message}");
+            serde_json::json!({ "viewId": view_id, "error": message })
+        }
+    };
+    if let Err(e) = client.emit("video:answer", reply).await {
+        error!("Failed to send video:answer: {e}");
+        live_video::stop(&view_id);
+        force_reconnect.notify_one();
     }
 }
 

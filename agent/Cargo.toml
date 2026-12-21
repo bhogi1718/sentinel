@@ -36,6 +36,10 @@ png = "0.17"
 image = { version = "0.25", default-features = false, features = ["jpeg"] }
 
 [target.'cfg(windows)'.dependencies]
+# Live view as video: Google's WebRTC engine (the one in Chrome) with screen
+# capture, packaged by LiveKit. Its build downloads a prebuilt library.
+# Pinned exactly: it is pre-1.0 and handles the screen.
+libwebrtc = "=0.5.1"
 windows = { version = "0.58", features = [
     "Win32_Foundation",
     "Win32_System_Power",

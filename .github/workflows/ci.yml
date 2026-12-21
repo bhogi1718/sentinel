@@ -62,11 +62,12 @@ jobs:
         with:
           workspaces: agent
       - run: cargo build --release
-      - run: cargo test
+      # Release too: libwebrtc takes minutes to build, once is enough.
+      - run: cargo test --release
       # Reported, not yet blocking: five existing lints (dead code in the
       # helper binary, one field-reassign). Making this blocking is a
       # follow-up once they are fixed.
-      - run: cargo clippy --all-targets
+      - run: cargo clippy --release --all-targets
         continue-on-error: true
 
   dependency-audit:

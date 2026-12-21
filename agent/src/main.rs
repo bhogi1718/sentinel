@@ -5,6 +5,7 @@ mod config;
 mod events;
 mod files;
 mod helper_ipc;
+mod live_video;
 mod metrics;
 mod pairing;
 mod processes;
