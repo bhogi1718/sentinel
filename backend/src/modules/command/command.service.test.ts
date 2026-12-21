@@ -28,6 +28,7 @@ const ONLINE_DEVICE: OrgDevice = {
   name: "Laptop",
   isOnline: true,
   lastSeenAt: null,
+  agentVersion: null,
   createdAt: new Date(),
 };
 const OFFLINE_DEVICE: OrgDevice = { ...ONLINE_DEVICE, isOnline: false };

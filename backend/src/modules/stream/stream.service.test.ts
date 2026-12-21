@@ -20,7 +20,7 @@ const mockedState = vi.mocked(broadcastStreamState, true);
 const mockedAuditCreate = vi.mocked(auditRepository.create, true);
 
 function device(id: string, orgId: string): OrgDevice {
-  return { id, orgId, name: id, isOnline: true, lastSeenAt: null, createdAt: new Date() };
+  return { id, orgId, name: id, isOnline: true, lastSeenAt: null, agentVersion: null, createdAt: new Date() };
 }
 
 const DEVICE_A = device("device-a", "org-1");

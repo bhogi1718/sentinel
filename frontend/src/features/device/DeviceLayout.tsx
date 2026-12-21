@@ -86,6 +86,11 @@ export function DeviceLayout() {
                     pulse={value.device.isOnline}
                     label={value.device.isOnline ? "Agent connected" : "Offline"}
                   />
+                  {value.device.agentVersion && (
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-on-surface-variant">
+                      Agent v{value.device.agentVersion}
+                    </span>
+                  )}
                   {!value.device.isOnline && (
                     <span className="font-mono text-[10px] uppercase tracking-wider text-on-surface-variant">
                       Last seen {formatRelativeTime(value.device.lastSeenAt)}

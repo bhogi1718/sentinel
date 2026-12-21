@@ -74,7 +74,10 @@ export function registerAgentNamespace(io: SocketIOServer): void {
     // so the socket is reachable before any handler below can run.
     void socket.join(deviceRoom(device.id));
 
-    deviceRepository.setOnlineStatus(device.id, true).catch((err: unknown) => {
+    // Untrusted text from the handshake: keep it only if it looks like a version.
+    const reported: unknown = socket.handshake.auth?.version;
+    const agentVersion = typeof reported === "string" && /^[0-9A-Za-z.+-]{1,32}$/.test(reported) ? reported : null;
+    deviceRepository.setOnlineStatus(device.id, true, agentVersion).catch((err: unknown) => {
       logger.error(`Failed to mark device ${device.id} online`, { error: err instanceof Error ? err.message : err });
     });
     broadcastDeviceStatus(device.orgId, device.id, true);

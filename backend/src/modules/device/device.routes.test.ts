@@ -53,6 +53,7 @@ const DEVICE: OrgDevice = {
   name: "Laptop",
   isOnline: true,
   lastSeenAt: null,
+  agentVersion: null,
   createdAt: new Date("2026-10-01T00:00:00.000Z"),
 };
 const BASE = `/api/orgs/${ORG}/devices/${DEVICE.id}`;

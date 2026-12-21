@@ -49,3 +49,7 @@ Adding a device directly (`POST /api/orgs/:orgId/devices`, which returned a toke
 ## The token on the laptop
 
 `agent.toml` holds the device token as `device_token = "dpapi:<hex>"`, encrypted with Windows DPAPI (`agent/src/token_protect.rs`). A copy of the file taken to another computer is useless: it will not decrypt there, and the agent says to pair again. The key belongs to the machine rather than a user, because pairing runs as an administrator and the service as LocalSystem, so software already running on the same PC can still decrypt it; this protects the file, not a compromised laptop. A plain token from an older install is encrypted in place the first time the agent starts, and pairing falls back to a plain token (encrypted on next start) if Windows refuses.
+
+## Agent version
+
+The agent sends its own version (`CARGO_PKG_VERSION`) in the socket handshake. The backend keeps it only if it looks like a version (letters, digits, `.+-`, at most 32 characters), stores it on the device, and the device page shows "Agent v0.1.0". An older agent that sends none keeps its last known value. Bump `version` in `agent/Cargo.toml` when tagging a release.

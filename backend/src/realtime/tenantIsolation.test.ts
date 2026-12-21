@@ -67,7 +67,7 @@ function defaultMemberships() {
 }
 
 function orgDevice(id: string, orgId: string): OrgDevice {
-  return { id, orgId, name: id, isOnline: true, lastSeenAt: null, createdAt: new Date() };
+  return { id, orgId, name: id, isOnline: true, lastSeenAt: null, agentVersion: null, createdAt: new Date() };
 }
 const DEVICE_A = orgDevice("device-a", ORG_A);
 const DEVICE_B = orgDevice("device-b", ORG_B);

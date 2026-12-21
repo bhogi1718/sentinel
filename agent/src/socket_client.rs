@@ -140,7 +140,11 @@ impl SocketClient {
         loop {
             // The backend only offers live video to agents that say they can
             // send it; to an older one it asks for still frames.
-            let auth = serde_json::json!({ "token": self.device_token, "capabilities": ["video"] });
+            let auth = serde_json::json!({
+                "token": self.device_token,
+                "capabilities": ["video"],
+                "version": env!("CARGO_PKG_VERSION"),
+            });
             let (disconnect_tx, disconnect_rx) = oneshot::channel::<()>();
             let disconnect_tx = std::sync::Arc::new(std::sync::Mutex::new(Some(disconnect_tx)));
             let (ready_tx, ready_rx) = oneshot::channel::<()>();
