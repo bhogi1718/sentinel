@@ -3,6 +3,8 @@ import { orgPath } from "./paths";
 
 export interface IntegrationStatus {
   telegram: { connected: boolean };
+  /// Only the host of a saved webhook is ever returned; the rest is its secret.
+  webhook: { connected: boolean; host?: string; kind?: "discord" | "generic" };
 }
 
 export const settingsApi = {
@@ -15,6 +17,14 @@ export const settingsApi = {
 
   async connectTelegram(orgId: string, botToken: string, chatId: string): Promise<void> {
     await apiClient.post(`${orgPath(orgId)}/settings/integrations/telegram`, { botToken, chatId });
+  },
+
+  async connectWebhook(orgId: string, url: string): Promise<void> {
+    await apiClient.post(`${orgPath(orgId)}/settings/integrations/webhook`, { url });
+  },
+
+  async disconnectWebhook(orgId: string): Promise<void> {
+    await apiClient.delete(`${orgPath(orgId)}/settings/integrations/webhook`);
   },
 
   async disconnectTelegram(orgId: string): Promise<void> {

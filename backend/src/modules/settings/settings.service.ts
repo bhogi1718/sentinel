@@ -1,10 +1,17 @@
 import { ApiError } from "../../common/ApiError";
+import { assertPublicHttpsUrl } from "../../common/publicUrl";
+import { webhookService } from "../notification/webhook.service";
 import { telegramService } from "../telegram/telegram.service";
 import { settingsRepository } from "./settings.repository";
 
 export const settingsService = {
   async getIntegrationStatus(orgId: string) {
-    return { telegram: { connected: await telegramService.isConfigured(orgId) } };
+    const settings = await settingsRepository.get(orgId);
+    return {
+      telegram: { connected: await telegramService.isConfigured(orgId) },
+      // Only the host: the rest of a webhook address is its secret.
+      webhook: settings?.webhookUrl ? { connected: true, ...webhookService.describe(settings.webhookUrl) } : { connected: false },
+    };
   },
 
   /// Verifies the token/chat ID actually work (a real Telegram API call)
@@ -17,6 +24,19 @@ export const settingsService = {
     }
 
     await settingsRepository.setTelegramConfig(orgId, botToken, chatId);
+  },
+
+  /// Checks the address is public, sends a real test message, and only
+  /// then saves it (encrypted).
+  async connectWebhook(orgId: string, rawUrl: string) {
+    const url = await assertPublicHttpsUrl(rawUrl);
+    await webhookService.sendTest(url.toString());
+    await settingsRepository.setWebhookUrl(orgId, url.toString());
+    return webhookService.describe(url.toString());
+  },
+
+  async disconnectWebhook(orgId: string): Promise<void> {
+    await settingsRepository.clearWebhookUrl(orgId);
   },
 
   async disconnectTelegram(orgId: string): Promise<void> {

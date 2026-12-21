@@ -13,3 +13,9 @@ A rule says "tell me when this happens"; an alert is one occurrence of it on one
 ## Console
 
 **Alerts** in the navigation (everyone can look, admins and owners can change things): open alerts with Acknowledge, a switch to see resolved ones, and the rules with an Add rule form, turn on/off and delete. The list refreshes every 30 seconds.
+
+## Webhooks
+
+An organization can connect one webhook (Settings > Integrations). It receives the same messages as Telegram, as plain text, through `notifyOrg` (`modules/notification/notifier.ts`), which every event and alert goes through. Discord addresses get `{content}` (with mentions disabled); everything else, such as Slack, gets `{text}`.
+
+Because the server calls an address a member typed, it is treated as untrusted (`common/publicUrl.ts`): https on port 443 only, no embedded login, every address the name resolves to must be public (not loopback, private, link-local such as the cloud metadata address, multicast, or IPv4 hidden inside IPv6), redirects are never followed, and each call times out after 5 seconds. The check runs when the address is saved and again on every send. A test message is sent before saving, and what the webhook answers is never echoed back. The address is stored encrypted and the console only ever shows its host.

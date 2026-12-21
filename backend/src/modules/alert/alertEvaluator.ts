@@ -1,5 +1,5 @@
 import { logger } from "../../config/logger";
-import { telegramService } from "../telegram/telegram.service";
+import { notifyOrg } from "../notification/notifier";
 import { formatAlertMessage, formatResolvedMessage } from "../telegram/telegram.messages";
 import { alertRepository, Breach } from "./alert.repository";
 
@@ -32,7 +32,7 @@ export async function evaluateAlerts(now = new Date()): Promise<{ fired: number;
           firedAt: now,
         });
         fired++;
-        void telegramService.sendMessage(rule.orgId, formatAlertMessage(alert.device.name, rule.kind, rule.threshold, breach.value));
+        notifyOrg(rule.orgId, { html: formatAlertMessage(alert.device.name, rule.kind, rule.threshold, breach.value) });
       } catch (err) {
         // The one-open-alert index refusing a duplicate is fine; anything else is not.
         if ((err as { code?: string }).code !== "P2002") throw err;
@@ -50,7 +50,7 @@ export async function evaluateAlerts(now = new Date()): Promise<{ fired: number;
     const rule = rules.find((r) => r.id === alert.ruleId);
     if (!rule) continue; // switched off: resolved quietly
     const full = await alertRepository.findInOrg(alert.orgId, alert.id);
-    if (full) void telegramService.sendMessage(alert.orgId, formatResolvedMessage(full.device.name, rule.kind));
+    if (full) notifyOrg(alert.orgId, { html: formatResolvedMessage(full.device.name, rule.kind) });
   }
 
   if (fired > 0 || toResolve.length > 0) logger.info(`Alerts: ${fired} fired, ${toResolve.length} resolved`);

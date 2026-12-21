@@ -32,17 +32,19 @@ describe("settingsService.getIntegrationStatus", () => {
 
   it("reports connected when Telegram is configured", async () => {
     mockedTelegram.isConfigured.mockResolvedValue(true);
+    mockedRepo.get.mockResolvedValue(null);
 
     const status = await settingsService.getIntegrationStatus(ORG_ID);
-    expect(status).toEqual({ telegram: { connected: true } });
+    expect(status).toEqual({ telegram: { connected: true }, webhook: { connected: false } });
     expect(mockedTelegram.isConfigured).toHaveBeenCalledWith(ORG_ID);
   });
 
   it("reports not connected when Telegram is unconfigured", async () => {
     mockedTelegram.isConfigured.mockResolvedValue(false);
+    mockedRepo.get.mockResolvedValue(null);
 
     const status = await settingsService.getIntegrationStatus(ORG_ID);
-    expect(status).toEqual({ telegram: { connected: false } });
+    expect(status).toEqual({ telegram: { connected: false }, webhook: { connected: false } });
   });
 });
 

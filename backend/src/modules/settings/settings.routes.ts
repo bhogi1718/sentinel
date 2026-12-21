@@ -4,7 +4,7 @@ import { authRateLimiter } from "../../middleware/rateLimiter";
 import { requirePermission } from "../../middleware/requirePermission";
 import { validateRequest } from "../../middleware/validateRequest";
 import { settingsController } from "./settings.controller";
-import { connectTelegramSchema } from "./settings.validation";
+import { connectTelegramSchema, connectWebhookSchema } from "./settings.validation";
 
 /// Mounted at /api/orgs/:orgId/settings, inside the org-scoped router.
 export const settingsRouter = Router({ mergeParams: true });
@@ -16,6 +16,19 @@ settingsRouter.post(
   authRateLimiter,
   validateRequest(connectTelegramSchema),
   asyncHandler(settingsController.connectTelegram),
+);
+settingsRouter.post(
+  "/integrations/webhook",
+  requirePermission("settings:manage"),
+  authRateLimiter,
+  validateRequest(connectWebhookSchema),
+  asyncHandler(settingsController.connectWebhook),
+);
+settingsRouter.delete(
+  "/integrations/webhook",
+  requirePermission("settings:manage"),
+  authRateLimiter,
+  asyncHandler(settingsController.disconnectWebhook),
 );
 settingsRouter.delete(
   "/integrations/telegram",
