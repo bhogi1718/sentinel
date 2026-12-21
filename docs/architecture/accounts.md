@@ -143,3 +143,7 @@ All of these are refused in the demo organization (`members:manage` is already d
    - sockets close on password change.
 
 Each step runs against the real-database (PGlite) suite, is checked in the browser against the sandbox, and gets your OK before the next one starts. The architecture doc becomes the "how it works" link in the README.
+
+## Sign-in lockout
+
+Five wrong passwords in a row lock an account for 15 minutes (`users.failedLoginCount`, `users.lockedUntil`). While locked, even the correct password is refused with a 429, so guessing cannot go on from many addresses past the per-IP limit. A correct password before the limit, or the end of the lock, starts the count over. An unknown email still spends a password hash comparison so response time does not reveal which accounts exist.

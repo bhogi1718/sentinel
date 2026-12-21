@@ -17,7 +17,7 @@ What's left to build, in order. Each module gets its architecture agreed first, 
 
 - [ ] Refresh token in an httpOnly cookie instead of `localStorage`
 - [ ] Two-factor sign-in (authenticator app, recovery codes)
-- [ ] Login lockout per account (the same response time for unknown emails is done)
+- [x] Login lockout per account, and the same response time for unknown emails
 - [ ] Single-use download links instead of an access token in the URL
 - [ ] Encrypt the stored Telegram token, and the agent's token on the laptop (DPAPI)
 

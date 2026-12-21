@@ -30,6 +30,12 @@ const JWT_ALGORITHM = "HS256" as const;
 // later password change should cost the same to brute-force.
 const BCRYPT_COST = 12;
 
+// After this many wrong passwords in a row an account is locked for a while.
+// Low enough to stop guessing, short enough that a typo-prone owner isn't
+// locked out for long.
+const MAX_FAILED_LOGINS = 5;
+const LOCKOUT_MS = 15 * 60_000;
+
 // Compared against when the email is unknown, so a login takes as long
 // whether or not the account exists. A throwaway hash at BCRYPT_COST, of a
 // random value nobody has.
@@ -130,9 +136,23 @@ export const authService = {
       throw ApiError.unauthorized("Invalid email or password");
     }
 
+    // A locked account refuses even the right password, so guessing can't
+    // continue by waiting out the per-IP limit from many addresses.
+    if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
+      throw ApiError.tooManyRequests("Too many failed sign-in attempts. Try again in a few minutes.");
+    }
+
     const passwordMatches = await bcrypt.compare(password, user.passwordHash);
     if (!passwordMatches) {
+      const failures = await authRepository.recordFailedLogin(user.id);
+      if (failures >= MAX_FAILED_LOGINS) {
+        await authRepository.lockAccount(user.id, new Date(Date.now() + LOCKOUT_MS));
+      }
       throw ApiError.unauthorized("Invalid email or password");
+    }
+
+    if (user.failedLoginCount > 0 || user.lockedUntil) {
+      await authRepository.clearFailedLogins(user.id);
     }
 
     const authenticatedUser: AuthenticatedUser = { id: user.id, email: user.email };
