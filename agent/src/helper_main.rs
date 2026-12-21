@@ -18,7 +18,6 @@
 
 mod annotation_overlay;
 mod helper_ipc;
-mod stream_indicator;
 mod video_sender;
 mod processes {
     pub mod screenshot;
@@ -55,12 +54,6 @@ async fn main() {
     unsafe {
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     }
-
-    // Owns the on-screen "being viewed" banner shown while a live view is
-    // active. Runs on its own thread with its own window message loop.
-    // Deliberately not configurable: whoever is at the laptop can always see
-    // that it is being watched.
-    stream_indicator::spawn();
 
     // Owns the transparent, click-through shared-annotation overlay.
     annotation_overlay::spawn();
@@ -249,10 +242,6 @@ async fn handle_request(
             }
         }
         HelperRequest::StreamFrame { max_width, quality } => {
-            // Keep the "being viewed" banner up: every frame request
-            // refreshes its activity timestamp (see stream_indicator).
-            stream_indicator::notify_active();
-
             // Same blocking-capture-off-the-executor reasoning as the
             // Screenshot arm above, plus a JPEG downscale+encode.
             let capture_result =

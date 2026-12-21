@@ -28,7 +28,7 @@ of `/` still work - they just land on the public page with a clear way in.
 2. **Hero:** one-line promise ("Monitor and control your team's Windows laptops from anywhere"), a short subline, and two calls to action: **Try the live demo** and **Sign in**. Beside it, a product preview (see below).
 3. **Features:** six cards - live status and metrics, live screen view, remote commands, file access, alerts, organizations and roles.
 4. **How it works:** three steps - add a device, install the agent with its token, watch it come online.
-5. **Security:** what actually protects customers, stated plainly - per-organization isolation proven by tests, role-based permissions, the on-screen "being viewed" banner, hashed device tokens, view-only live screen.
+5. **Security:** what actually protects customers, stated plainly - per-organization isolation proven by tests, role-based permissions, an append-only audit log of every view, hashed device tokens, view-only live screen.
 6. **Pricing teaser:** the three plans in brief, linking to `/pricing`.
 7. **FAQ:** six short answers (is it free to try, which OS, what does a viewer see on the laptop, how is data isolated, can I self-host, what's not built yet).
 8. **Footer:** product links, GitHub, architecture docs, and a one-line note that this is a portfolio project.
