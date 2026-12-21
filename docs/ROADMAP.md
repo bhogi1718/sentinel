@@ -19,7 +19,8 @@ What's left to build, in order. Each module gets its architecture agreed first, 
 - [ ] Two-factor sign-in (authenticator app, recovery codes)
 - [x] Login lockout per account, and the same response time for unknown emails
 - [ ] Single-use download links instead of an access token in the URL
-- [ ] Encrypt the stored Telegram token, and the agent's token on the laptop (DPAPI)
+- [x] Encrypt the stored Telegram token (AES-256-GCM)
+- [ ] Encrypt the agent's token on the laptop (DPAPI)
 
 ### 2. Metrics history and alerts
 

@@ -22,6 +22,11 @@ const envSchema = z.object({
 
   DEVICE_NAME: z.string().min(1).optional(),
 
+  // Key for encrypting stored secrets (see common/secretBox.ts). Optional:
+  // without it a key is derived from JWT_REFRESH_SECRET. Set it before any
+  // secret is stored if you want the two kept apart.
+  ENCRYPTION_KEY: z.string().min(32, "ENCRYPTION_KEY must be at least 32 characters").optional(),
+
   // Cloudflare TURN relay for live video (see docs/architecture/live-view.md).
   // Optional: without it video still works wherever the laptop and the
   // viewer can reach each other directly, and falls back to frames elsewhere.

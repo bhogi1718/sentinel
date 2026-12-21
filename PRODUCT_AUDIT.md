@@ -48,7 +48,7 @@ The engineering fundamentals are good for a one-person project: clean layering, 
 **H4. No audit trail of who did what.** *(Fixed: commands record who sent them, and screenshots, live views, file listings, downloads and commands are written to an append-only audit log that Owners and Admins can read, kept 90 days. See docs/architecture/audit-log.md.)* `Command` records the device and time but not the requesting user. Screenshots, live views, file listings and file downloads are not logged at all. Commercial customers (and any abuse investigation) need an append-only audit log.
 
 **H5. Credential and secret handling.**
-- Telegram bot token is stored as plaintext in the `settings` table.
+- Telegram bot token is stored as plaintext in the `settings` table. *(Fixed 2026-12-22: encrypted at rest, and existing tokens are encrypted on start.)*
 - The device token sits in plaintext in `agent.toml`, and the agent runs as LocalSystem. Store it with DPAPI or the Windows credential store.
 - `.env` secrets are shared between dev and prod per earlier notes; separate them.
 
