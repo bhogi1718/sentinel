@@ -4,12 +4,12 @@ What's left to build, in order. Each module gets its architecture agreed first, 
 
 ## Quick fixes
 
-- [ ] README: remove "there is no sign-up" (sign-up shipped with accounts)
-- [ ] GitHub description: drop "single-owner"
-- [ ] Add a `LICENSE` (OSI-approved, also needed for free code signing)
-- [ ] Turn on Dependabot alerts
+- [x] README: remove "there is no sign-up" (sign-up shipped with accounts)
+- [x] GitHub description: drop "single-owner"
+- [x] Add a `LICENSE` (MIT; OSI-approved, also needed for free code signing)
+- [x] Turn on Dependabot alerts
 - [ ] Work through the open Dependabot pull requests; Prisma 5 to 7 is its own migration
-- [ ] Delete old commands and events, so the pricing page's 7- and 90-day history is true
+- [x] Delete old commands and events after 90 days (the pricing page's Free plan says 7 days, but plans are not enforced yet, so everyone gets 90)
 
 ## Modules
 
@@ -17,7 +17,7 @@ What's left to build, in order. Each module gets its architecture agreed first, 
 
 - [ ] Refresh token in an httpOnly cookie instead of `localStorage`
 - [ ] Two-factor sign-in (authenticator app, recovery codes)
-- [ ] Login lockout per account, and the same response time whether or not an email is registered
+- [ ] Login lockout per account (the same response time for unknown emails is done)
 - [ ] Single-use download links instead of an access token in the URL
 - [ ] Encrypt the stored Telegram token, and the agent's token on the laptop (DPAPI)
 
@@ -71,8 +71,8 @@ Runs code remotely, so it needs module 1 first.
 - [x] Live view as real video, straight from the laptop ([design](architecture/live-view.md))
 - [x] ~~"Being viewed" banner always on~~ - removed at the owner's request (2026-12-21); the live view is unattended-access, like other RMM tools. Operators must own or have consent for monitored devices (needs a Terms of Service).
 - [ ] Onboarding and team pages
-- [ ] Playwright end-to-end tests; make clippy block CI
-- [ ] Readiness endpoint that checks the database, separate from `/health`
+- [ ] Playwright end-to-end tests
+- [x] Readiness endpoint that checks the database, separate from `/health` (`/ready`)
 - [ ] Shared state (Redis or similar) so more than one backend instance can run
 - [ ] Docs: demo GIF, diagrams, threat model, API reference
 

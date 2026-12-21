@@ -2,6 +2,11 @@ import { EventType, Prisma } from "@prisma/client";
 import { prisma } from "../../prisma/client";
 
 export const eventRepository = {
+  async deleteOlderThan(cutoff: Date): Promise<number> {
+    const { count } = await prisma.event.deleteMany({ where: { occurredAt: { lt: cutoff } } });
+    return count;
+  },
+
   create(params: {
     orgId: string;
     deviceId: string;

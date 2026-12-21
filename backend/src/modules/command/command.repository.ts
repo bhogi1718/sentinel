@@ -7,6 +7,11 @@ const commandInclude = {
 } satisfies Prisma.CommandInclude;
 
 export const commandRepository = {
+  async deleteOlderThan(cutoff: Date): Promise<number> {
+    const { count } = await prisma.command.deleteMany({ where: { requestedAt: { lt: cutoff } } });
+    return count;
+  },
+
   create(params: {
     orgId: string;
     deviceId: string;

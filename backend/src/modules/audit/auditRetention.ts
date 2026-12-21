@@ -1,25 +1,47 @@
 import { logger } from "../../config/logger";
+import { commandRepository } from "../command/command.repository";
+import { eventRepository } from "../event/event.repository";
 import { auditRepository } from "./audit.repository";
 
 /// How long audit entries are kept. The public demo keeps its own entries
 /// for less (see demo/demoSetup.ts).
 export const AUDIT_RETENTION_DAYS = 90;
 
+/// How long command and event history is kept: the longest history any plan
+/// promises (see the pricing page).
+export const HISTORY_RETENTION_DAYS = 90;
+
 const PRUNE_EVERY_MS = 60 * 60_000;
 
+function cutoffFor(days: number, now: Date): Date {
+  return new Date(now.getTime() - days * 86_400_000);
+}
+
 export async function pruneAuditLog(now = new Date()): Promise<number> {
-  const cutoff = new Date(now.getTime() - AUDIT_RETENTION_DAYS * 86_400_000);
-  return auditRepository.deleteOlderThan(cutoff);
+  return auditRepository.deleteOlderThan(cutoffFor(AUDIT_RETENTION_DAYS, now));
+}
+
+export async function pruneHistory(now = new Date()): Promise<{ commands: number; events: number }> {
+  const cutoff = cutoffFor(HISTORY_RETENTION_DAYS, now);
+  const commands = await commandRepository.deleteOlderThan(cutoff);
+  const events = await eventRepository.deleteOlderThan(cutoff);
+  return { commands, events };
+}
+
+async function pruneEverything(): Promise<void> {
+  const audit = await pruneAuditLog();
+  if (audit > 0) logger.info(`Removed ${audit} audit entries older than ${AUDIT_RETENTION_DAYS} days`);
+
+  const { commands, events } = await pruneHistory();
+  if (commands > 0 || events > 0) {
+    logger.info(`Removed ${commands} commands and ${events} events older than ${HISTORY_RETENTION_DAYS} days`);
+  }
 }
 
 function pruneAndLog(): void {
-  pruneAuditLog()
-    .then((removed) => {
-      if (removed > 0) logger.info(`Removed ${removed} audit entries older than ${AUDIT_RETENTION_DAYS} days`);
-    })
-    .catch((err: unknown) => {
-      logger.error("Failed to prune the audit log", { error: err instanceof Error ? err.message : err });
-    });
+  pruneEverything().catch((err: unknown) => {
+    logger.error("Failed to prune old history", { error: err instanceof Error ? err.message : err });
+  });
 }
 
 /// Prunes once now, then hourly for as long as the server runs.

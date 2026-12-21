@@ -31,12 +31,20 @@ export function createApp(): Application {
   app.use(express.json({ limit: "1mb" }));
   app.use(generalRateLimiter);
 
+  // Never touches the database: an uptime monitor pings this, and on Neon's
+  // free tier a query every few minutes would keep the database awake.
+  app.get("/health", (_req, res) => {
+    sendSuccess(res, { status: "ok", timestamp: new Date().toISOString() });
+  });
+
+  // For deploy checks and a person, not a monitor: fails when the database
+  // can't be reached.
   app.get(
-    "/health",
+    "/ready",
     asyncHandler(async (_req, res) => {
       try {
         await prisma.$queryRaw`SELECT 1`;
-        sendSuccess(res, { status: "ok", timestamp: new Date().toISOString() });
+        sendSuccess(res, { status: "ready", timestamp: new Date().toISOString() });
       } catch {
         res.status(503).json({ success: false, error: { message: "Database unreachable" } });
       }
