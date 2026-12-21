@@ -16,7 +16,7 @@ What's left to build, in order. Each module gets its architecture agreed first, 
 ### 1. Account security
 
 - [ ] Refresh token in an httpOnly cookie instead of `localStorage`
-- [ ] Two-factor sign-in (authenticator app, recovery codes)
+- [x] Two-factor sign-in (authenticator app, recovery codes)
 - [x] Login lockout per account, and the same response time for unknown emails
 - [ ] Single-use download links instead of an access token in the URL
 - [x] Encrypt the stored Telegram token (AES-256-GCM)

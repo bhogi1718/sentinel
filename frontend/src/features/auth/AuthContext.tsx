@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { authApi } from "@/api/auth.api";
-import type { CurrentUser, SignupInput } from "@/api/auth.api";
+import type { CurrentUser, SignupInput, TwoFactorChallenge } from "@/api/auth.api";
 import { demoApi } from "@/api/demo.api";
 import { getAccessToken, setAccessToken, setUnauthorizedHandler } from "@/api/client";
 import { tokenStorage } from "@/api/tokenStorage";
@@ -11,7 +11,10 @@ interface AuthContextValue {
   user: CurrentUser | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  /// Resolves to a challenge instead of signing in when the account has
+  /// two-factor on: finish with completeTwoFactor.
+  login: (email: string, password: string) => Promise<TwoFactorChallenge | null>;
+  completeTwoFactor: (challengeToken: string, code: string) => Promise<void>;
   /// Creates an account and its first organization, then signs in.
   signup: (input: SignupInput) => Promise<void>;
   /// Signs in as the shared demo visitor (only where the demo is enabled).
@@ -94,8 +97,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const login = useCallback(
-    async (email: string, password: string) => {
-      await beginSession(await authApi.login(email, password));
+    async (email: string, password: string): Promise<TwoFactorChallenge | null> => {
+      const result = await authApi.login(email, password);
+      if ("twoFactorRequired" in result) return result;
+      await beginSession(result);
+      return null;
+    },
+    [beginSession],
+  );
+
+  const completeTwoFactor = useCallback(
+    async (challengeToken: string, code: string) => {
+      await beginSession(await authApi.loginWithTwoFactor(challengeToken, code));
     },
     [beginSession],
   );
@@ -116,6 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isLoading,
     isAuthenticated: user !== null && getAccessToken() !== null,
     login,
+    completeTwoFactor,
     signup,
     startDemo,
     logout,

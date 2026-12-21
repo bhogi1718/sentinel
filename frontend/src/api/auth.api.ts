@@ -5,6 +5,18 @@ export interface AuthTokens {
   refreshToken: string;
 }
 
+/// What a correct password gets an account with two-factor on: no session
+/// yet, only a challenge to answer with a code.
+export interface TwoFactorChallenge {
+  twoFactorRequired: true;
+  challengeToken: string;
+}
+
+export interface TwoFactorStatus {
+  enabled: boolean;
+  recoveryCodesLeft: number;
+}
+
 export interface CurrentUser {
   id: string;
   email: string;
@@ -25,9 +37,36 @@ export const authApi = {
     return response.data.data;
   },
 
-  async login(email: string, password: string): Promise<AuthTokens> {
-    const response = await apiClient.post<{ success: true; data: AuthTokens }>("/auth/login", { email, password });
+  async login(email: string, password: string): Promise<AuthTokens | TwoFactorChallenge> {
+    const response = await apiClient.post<{ success: true; data: AuthTokens | TwoFactorChallenge }>("/auth/login", {
+      email,
+      password,
+    });
     return response.data.data;
+  },
+
+  async loginWithTwoFactor(challengeToken: string, code: string): Promise<AuthTokens> {
+    const response = await apiClient.post<{ success: true; data: AuthTokens }>("/auth/login/2fa", { challengeToken, code });
+    return response.data.data;
+  },
+
+  async twoFactorStatus(): Promise<TwoFactorStatus> {
+    const response = await apiClient.get<{ success: true; data: TwoFactorStatus }>("/auth/2fa");
+    return response.data.data;
+  },
+
+  async twoFactorSetup(): Promise<{ secret: string; otpauthUrl: string }> {
+    const response = await apiClient.post<{ success: true; data: { secret: string; otpauthUrl: string } }>("/auth/2fa/setup");
+    return response.data.data;
+  },
+
+  async twoFactorEnable(code: string): Promise<string[]> {
+    const response = await apiClient.post<{ success: true; data: { recoveryCodes: string[] } }>("/auth/2fa/enable", { code });
+    return response.data.data.recoveryCodes;
+  },
+
+  async twoFactorDisable(password: string, code: string): Promise<void> {
+    await apiClient.post("/auth/2fa/disable", { password, code });
   },
 
   async refresh(refreshToken: string): Promise<AuthTokens> {
