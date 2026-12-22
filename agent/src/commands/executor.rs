@@ -109,7 +109,7 @@ fn sleep() -> Result<(), String> {
     // hibernate=false (sleep, not hibernate), force=false (allow apps to
     // block/veto), disable_wake_event=false (allow wake timers).
     let ok = unsafe { SetSuspendState(false, false, false) };
-    if ok.as_bool() {
+    if ok {
         Ok(())
     } else {
         Err("SetSuspendState failed".to_string())
@@ -174,9 +174,9 @@ mod lock {
             let mut process_info = PROCESS_INFORMATION::default();
 
             let result = CreateProcessAsUserW(
-                duplicated_token.0,
+                Some(duplicated_token.0),
                 None,
-                PWSTR(command_line.as_mut_ptr()),
+                Some(PWSTR(command_line.as_mut_ptr())),
                 None,
                 None,
                 false,

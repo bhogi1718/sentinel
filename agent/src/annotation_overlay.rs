@@ -74,7 +74,7 @@ fn repaint() {
         // InvalidateRect is safe to call across threads - it posts a paint
         // request to the window's own thread.
         unsafe {
-            let _ = InvalidateRect(HWND(hwnd as *mut _), None, true);
+            let _ = InvalidateRect(Some(HWND(hwnd as *mut _)), None, true);
         }
     }
 }
@@ -122,7 +122,7 @@ unsafe fn run() -> Result<(), String> {
         cy,
         None,
         None,
-        instance,
+        Some(instance.into()),
         None,
     )
     .map_err(|e| format!("CreateWindowExW failed: {e}"))?;
@@ -135,7 +135,7 @@ unsafe fn run() -> Result<(), String> {
 
     // Timer: show/hide based on whether there are shapes, and enforce the
     // auto-clear timeout.
-    SetTimer(hwnd, 1, 300, None);
+    SetTimer(Some(hwnd), 1, 300, None);
 
     let mut msg = MSG::default();
     while GetMessageW(&mut msg, None, 0, 0).as_bool() {
@@ -161,12 +161,12 @@ extern "system" fn wnd_proc(hwnd: HWND, message: u32, wparam: WPARAM, lparam: LP
                     if let Ok(mut g) = SHAPES.lock() {
                         g.clear();
                     }
-                    let _ = InvalidateRect(hwnd, None, true);
+                    let _ = InvalidateRect(Some(hwnd), None, true);
                 }
 
                 let has_shapes = SHAPES.lock().map(|g| !g.is_empty()).unwrap_or(false);
                 if has_shapes {
-                    let _ = SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                    let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
                     let _ = ShowWindow(hwnd, SW_SHOWNA);
                 } else {
                     let _ = ShowWindow(hwnd, SW_HIDE);
@@ -185,7 +185,7 @@ extern "system" fn wnd_proc(hwnd: HWND, message: u32, wparam: WPARAM, lparam: LP
                 // first so previously-drawn shapes don't linger.
                 let key_brush = CreateSolidBrush(COLOR_KEY);
                 FillRect(hdc, &rect, key_brush);
-                let _ = DeleteObject(key_brush);
+                let _ = DeleteObject(key_brush.into());
 
                 // Hollow brush so Rectangle() draws outline only.
                 let hollow = GetStockObject(HOLLOW_BRUSH);
@@ -229,7 +229,7 @@ unsafe fn draw_shape(hdc: windows::Win32::Graphics::Gdi::HDC, shape: &WireShape,
     let px = ((shape.width * cw as f32).round() as i32).clamp(2, 64);
 
     let pen: HPEN = CreatePen(PS_SOLID, px, color);
-    let old = SelectObject(hdc, pen);
+    let old = SelectObject(hdc, pen.into());
 
     let to_px = |p: &crate::helper_ipc::WirePoint| POINT {
         x: (p.x * cw as f32).round() as i32,
@@ -277,5 +277,5 @@ unsafe fn draw_shape(hdc: windows::Win32::Graphics::Gdi::HDC, shape: &WireShape,
     }
 
     SelectObject(hdc, old);
-    let _ = DeleteObject(pen);
+    let _ = DeleteObject(pen.into());
 }

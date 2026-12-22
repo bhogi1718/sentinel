@@ -41,9 +41,9 @@ impl MessageOnlyWindow {
                 0,
                 0,
                 0,
-                HWND_MESSAGE,
+                Some(HWND_MESSAGE),
                 None,
-                module,
+                Some(module.into()),
                 None,
             )
             .map_err(|e| format!("CreateWindowExW failed: {e}"))?;
