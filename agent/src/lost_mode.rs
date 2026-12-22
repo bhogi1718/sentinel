@@ -31,6 +31,10 @@ pub struct LostState {
     pub active: bool,
     pub message: String,
     pub contact: String,
+    /// Also report where the laptop is while it is missing (needs the
+    /// laptop's own allow_location).
+    #[serde(default)]
+    pub track_location: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -40,6 +44,8 @@ pub struct LostRequest {
     pub message: String,
     #[serde(default)]
     pub contact: String,
+    #[serde(default, rename = "trackLocation")]
+    pub track_location: bool,
 }
 
 /// Text that came over the wire ends up on a screen: drop control
@@ -65,7 +71,7 @@ fn state_path() -> Option<PathBuf> {
     Some(std::env::current_exe().ok()?.parent()?.join("lost-mode.json"))
 }
 
-fn load() -> LostState {
+pub fn load() -> LostState {
     state_path()
         .and_then(|path| std::fs::read_to_string(path).ok())
         .and_then(|text| serde_json::from_str(&text).ok())
@@ -93,6 +99,7 @@ pub fn apply(request: LostRequest, wake: &Notify) -> LostState {
         active: request.active,
         message: sanitize(&request.message, MAX_MESSAGE),
         contact: sanitize(&request.contact, MAX_CONTACT),
+        track_location: request.active && request.track_location,
     };
     save(&state);
     if state.active {
@@ -101,6 +108,7 @@ pub fn apply(request: LostRequest, wake: &Notify) -> LostState {
         info!("Lost mode is off");
     }
     wake.notify_one();
+    crate::location::WAKE.notify_one();
     state
 }
 
@@ -188,7 +196,7 @@ mod tests {
 
     #[test]
     fn the_message_tells_a_finder_what_to_do() {
-        let state = LostState { active: true, message: "Reward offered.".into(), contact: "ada@example.com".into() };
+        let state = LostState { active: true, message: "Reward offered.".into(), contact: "ada@example.com".into(), track_location: false };
         let text = display_text(&state);
         assert!(text.contains("lost or stolen"));
         assert!(text.contains("Reward offered."));
@@ -203,7 +211,7 @@ mod tests {
 
     #[test]
     fn state_round_trips_through_json_and_defaults_to_off() {
-        let state = LostState { active: true, message: "m".into(), contact: "c".into() };
+        let state = LostState { active: true, message: "m".into(), contact: "c".into(), track_location: true };
         let back: LostState = serde_json::from_str(&serde_json::to_string(&state).unwrap()).unwrap();
         assert_eq!(back, state);
         assert!(!LostState::default().active);

@@ -23,3 +23,8 @@ browse_root = "C:\\Users\\REPLACE_WITH_YOUR_USERNAME"
 # Off by default and only changeable here, on the laptop. Leave it off unless
 # you want that. The installer's -AllowScripts switch sets it.
 allow_scripts = false
+
+# While the console has this laptop marked missing, report where it is (from
+# Windows Location: Wi-Fi, IP or GPS). Never reports otherwise. Off by
+# default and only changeable here. The installer's -AllowLocation sets it.
+allow_location = false

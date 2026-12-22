@@ -12,6 +12,7 @@ const orgDeviceSelect = {
   lostAt: true,
   lostMessage: true,
   lostContact: true,
+  lostTrackLocation: true,
   createdAt: true,
 } as const;
 

@@ -86,7 +86,9 @@ export type IconName =
   | "shield_person"
   | "policy"
   | "schedule"
-  | "science";
+  | "science"
+  | "location_on"
+  | "open_in_new";
 
 interface IconProps {
   name: IconName;

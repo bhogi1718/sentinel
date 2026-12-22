@@ -21,6 +21,7 @@ mod token_protect;
 mod update;
 mod script_runner;
 mod lost_mode;
+mod location;
 
 use std::path::PathBuf;
 use tokio_util::sync::CancellationToken;

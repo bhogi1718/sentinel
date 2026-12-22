@@ -159,6 +159,25 @@ pub enum HelperRequest {
     Annotate { shapes: Vec<WireShape> },
     /// Clear the shared annotation overlay.
     AnnotateClear,
+    /// Where the laptop is now (Windows Location, see geolocation.rs).
+    Location,
+}
+
+/// The helper's answer to `Location`.
+#[derive(Debug, Default, Serialize, Deserialize)]
+pub struct LocationResponse {
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub error: Option<String>,
+    #[serde(default)]
+    pub latitude: f64,
+    #[serde(default)]
+    pub longitude: f64,
+    /// Radius of uncertainty, metres.
+    #[serde(default)]
+    pub accuracy_m: f64,
+    /// Wi-Fi, Cellular, Satellite, IPAddress, ...
+    #[serde(default)]
+    pub source: String,
 }
 
 /// A STUN or TURN server, in the form browsers and the backend use.

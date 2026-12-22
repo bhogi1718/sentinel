@@ -36,7 +36,8 @@
 param(
     [string]$PairingCode,
     [string]$ServerUrl,
-    [switch]$AllowScripts
+    [switch]$AllowScripts,
+    [switch]$AllowLocation
 )
 
 $ErrorActionPreference = "Stop"
@@ -202,6 +203,18 @@ if ($AllowScripts) {
     }
     Set-Content -Path $installedConfig -Value $text -Encoding UTF8
     Write-Host "Remote scripts are ALLOWED on this laptop (allow_scripts = true)." -ForegroundColor Yellow
+}
+if ($AllowLocation) {
+    # Opt in to reporting this laptop's location while it is marked missing.
+    $installedConfig = Join-Path $InstallDir "agent.toml"
+    $text = Get-Content $installedConfig -Raw
+    if ($text -match '(?m)^\s*allow_location\s*=') {
+        $text = [regex]::Replace($text, '(?m)^\s*allow_location\s*=.*$', 'allow_location = true')
+    } else {
+        $text = $text.TrimEnd() + "`r`nallow_location = true`r`n"
+    }
+    Set-Content -Path $installedConfig -Value $text -Encoding UTF8
+    Write-Host "Location reporting while missing is ALLOWED on this laptop (allow_location = true)." -ForegroundColor Yellow
 }
 Write-Host "Installed the agent, its helper and agent.toml to $InstallDir" -ForegroundColor Green
 

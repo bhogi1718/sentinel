@@ -30,6 +30,16 @@ export function useCreatePairingCode(orgId: string) {
 
 /// Removes the device for good. Its cached data is dropped rather than
 /// refetched - the caller navigates away, and the device no longer exists.
+/// Reports from a missing laptop, polled while it is missing with location asked for.
+export function useDeviceLocation(ref: DeviceRef, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.deviceLocation(ref.deviceId),
+    queryFn: () => deviceApi.location(ref),
+    enabled,
+    refetchInterval: 30_000,
+  });
+}
+
 export function useLostMode(ref: DeviceRef) {
   const queryClient = useQueryClient();
   const refresh = (): void => {
@@ -37,7 +47,7 @@ export function useLostMode(ref: DeviceRef) {
     void queryClient.invalidateQueries({ queryKey: queryKeys.devices(ref.orgId) });
   };
   return {
-    markLost: useMutation({ mutationFn: (input: { message: string; contact: string }) => deviceApi.markLost(ref, input), onSuccess: refresh }),
+    markLost: useMutation({ mutationFn: (input: { message: string; contact: string; trackLocation: boolean }) => deviceApi.markLost(ref, input), onSuccess: refresh }),
     markFound: useMutation({ mutationFn: () => deviceApi.markFound(ref), onSuccess: refresh }),
   };
 }
