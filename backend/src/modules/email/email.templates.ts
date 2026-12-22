@@ -4,6 +4,23 @@ function escapeHtml(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
+export function verifyEmailEmail(to: string, link: string, hoursValid: number): Email {
+  const text = [
+    "Welcome to Sentinel. Please confirm this is your email address.",
+    "",
+    `Open this link to confirm it (it works once, for ${hoursValid} hours):`,
+    link,
+    "",
+    "If you didn't create a Sentinel account, ignore this email.",
+  ].join("\n");
+
+  const html = `<p>Welcome to Sentinel. Please confirm this is your email address.</p>
+<p><a href="${escapeHtml(link)}">Confirm my email</a><br>It works once, for ${hoursValid} hours.</p>
+<p>If you didn't create a Sentinel account, ignore this email.</p>`;
+
+  return { to, subject: "Confirm your Sentinel email address", text, html };
+}
+
 export function passwordResetEmail(to: string, link: string, minutesValid: number): Email {
   const text = [
     "Someone asked to reset the password for your Sentinel account.",

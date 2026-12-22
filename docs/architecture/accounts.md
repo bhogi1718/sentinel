@@ -166,3 +166,13 @@ An account can require a six-digit code from an authenticator app (TOTP, RFC 623
 - **The link:** 32 random bytes, stored only as a SHA-256 hash, valid for 60 minutes, usable once. Asking again replaces the older link, and at most one email goes out per minute per account.
 - **Using it** sets the new password, signs out every session and open console, lifts any lockout from earlier wrong guesses, and deletes the user's other links. Two requests with the same link cannot both succeed (the link is spent with a conditional update). Two-factor stays on: a reset does not remove the second factor.
 - **The demo account** is never reset: every demo visitor shares it.
+
+## Email confirmation
+
+New accounts get an email with a link to confirm the address (`POST /auth/email-verification/confirm`, no sign-in needed so it works from a phone's mail app). The link is random, stored hashed, works once and lasts 48 hours; asking for another replaces it, and at most one is sent a minute.
+
+- **It never blocks sign-in.** With email not set up, or a lost message, gating the account on it would lock people out of their own data. A banner in the console offers "Send me the link" until the address is confirmed; `GET /auth/me` reports `emailVerified`.
+- **What it is for:** email from Sentinel (alerts by email, when added) goes only to confirmed addresses.
+- **A password reset also confirms the address**, since the link went to that inbox.
+- The shared demo account counts as confirmed (it has no inbox).
+- Needs the same settings as password reset: `RESEND_API_KEY`, `EMAIL_FROM`, `APP_URL`. Without them nothing is sent, and asking for a link says email isn't set up.

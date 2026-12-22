@@ -58,6 +58,10 @@ export const passwordResetConfirmSchema = z.object({
   }),
 });
 
+export const emailVerificationConfirmSchema = z.object({
+  body: z.object({ token: z.string().min(20).max(200) }),
+});
+
 export const refreshSchema = z.object({
   body: z.object({
     refreshToken: z.string().min(1, "Refresh token is required"),

@@ -6,6 +6,7 @@ import { validateRequest } from "../../middleware/validateRequest";
 import { authController } from "./auth.controller";
 import {
   changePasswordSchema,
+  emailVerificationConfirmSchema,
   loginSchema,
   passwordResetConfirmSchema,
   passwordResetRequestSchema,
@@ -53,6 +54,13 @@ authRouter.post(
   authRateLimiter,
   validateRequest(passwordResetConfirmSchema),
   asyncHandler(authController.confirmPasswordReset),
+);
+authRouter.post("/email-verification/request", authGuard, authRateLimiter, asyncHandler(authController.requestEmailVerification));
+authRouter.post(
+  "/email-verification/confirm",
+  authRateLimiter,
+  validateRequest(emailVerificationConfirmSchema),
+  asyncHandler(authController.confirmEmailVerification),
 );
 authRouter.post("/refresh", authRateLimiter, validateRequest(refreshSchema), asyncHandler(authController.refresh));
 authRouter.post("/logout", validateRequest(refreshSchema), asyncHandler(authController.logout));

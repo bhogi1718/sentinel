@@ -4,6 +4,8 @@ import { sendSuccess } from "../../common/ApiResponse";
 import { logger } from "../../config/logger";
 import { getUser } from "../../common/requestContext";
 import { authService } from "./auth.service";
+import { emailVerificationService } from "./emailVerification.service";
+import { authRepository } from "./auth.repository";
 import { passwordResetService } from "./passwordReset.service";
 import { twoFactorService } from "./twoFactor.service";
 import {
@@ -82,12 +84,20 @@ export const authController = {
     sendSuccess(res, { loggedOut: true });
   },
 
-  // No await needed - req.user is already attached by authGuard - but
-  // asyncHandler requires every handler to return a Promise so it can
-  // .catch() it, so this stays async for that shared contract.
-  // eslint-disable-next-line @typescript-eslint/require-await
   async me(req: Request, res: Response): Promise<void> {
-    sendSuccess(res, req.user);
+    const user = await authRepository.findUserById(getUser(req).id);
+    if (!user) throw ApiError.unauthorized();
+    sendSuccess(res, { id: user.id, email: user.email, emailVerified: emailVerificationService.isVerified(user) });
+  },
+
+  async requestEmailVerification(req: Request, res: Response): Promise<void> {
+    await emailVerificationService.send(getUser(req).id);
+    sendSuccess(res, { sent: true });
+  },
+
+  async confirmEmailVerification(req: Request, res: Response): Promise<void> {
+    await emailVerificationService.confirm((req.body as { token: string }).token);
+    sendSuccess(res, { verified: true });
   },
 
   async changePassword(req: Request, res: Response): Promise<void> {

@@ -20,6 +20,7 @@ export interface TwoFactorStatus {
 export interface CurrentUser {
   id: string;
   email: string;
+  emailVerified?: boolean;
 }
 
 export interface SignupInput {
@@ -75,6 +76,14 @@ export const authApi = {
 
   async confirmPasswordReset(token: string, newPassword: string): Promise<void> {
     await apiClient.post("/auth/password-reset/confirm", { token, newPassword });
+  },
+
+  async requestEmailVerification(): Promise<void> {
+    await apiClient.post("/auth/email-verification/request");
+  },
+
+  async confirmEmailVerification(token: string): Promise<void> {
+    await apiClient.post("/auth/email-verification/confirm", { token });
   },
 
   async refresh(refreshToken: string): Promise<AuthTokens> {
