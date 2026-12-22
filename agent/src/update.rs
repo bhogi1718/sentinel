@@ -12,9 +12,8 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use base64::Engine;
-use ed25519_dalek::{Signature, Verifier, VerifyingKey};
+use ring::signature::{UnparsedPublicKey, ED25519};
 use serde::Deserialize;
-use sha2::{Digest, Sha256};
 use tracing::{info, warn};
 
 pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -54,21 +53,17 @@ pub fn embedded_public_key() -> Option<&'static str> {
 /// Checks the signature, then parses. Nothing is parsed from unsigned bytes.
 pub fn verify_manifest(public_key_b64: &str, manifest: &str, signature_b64: &str) -> Result<Manifest, String> {
     let b64 = base64::engine::general_purpose::STANDARD;
-    let key_bytes: [u8; 32] = b64
-        .decode(public_key_b64.trim())
-        .map_err(|_| "The built-in update key is not valid base64".to_string())?
-        .try_into()
-        .map_err(|_| "The built-in update key has the wrong length".to_string())?;
-    let key = VerifyingKey::from_bytes(&key_bytes).map_err(|_| "The built-in update key is invalid".to_string())?;
+    let key_bytes = b64.decode(public_key_b64.trim()).map_err(|_| "The built-in update key is not valid base64".to_string())?;
+    if key_bytes.len() != 32 {
+        return Err("The built-in update key has the wrong length".to_string());
+    }
+    let signature = b64.decode(signature_b64.trim()).map_err(|_| "The update signature is not valid base64".to_string())?;
+    if signature.len() != 64 {
+        return Err("The update signature has the wrong length".to_string());
+    }
 
-    let sig_bytes: [u8; 64] = b64
-        .decode(signature_b64.trim())
-        .map_err(|_| "The update signature is not valid base64".to_string())?
-        .try_into()
-        .map_err(|_| "The update signature has the wrong length".to_string())?;
-    let signature = Signature::from_bytes(&sig_bytes);
-
-    key.verify(manifest.as_bytes(), &signature)
+    UnparsedPublicKey::new(&ED25519, &key_bytes)
+        .verify(manifest.as_bytes(), &signature)
         .map_err(|_| "The update's signature does not match, so it was not installed".to_string())?;
 
     serde_json::from_str(manifest).map_err(|e| format!("The update manifest is malformed: {e}"))
@@ -83,8 +78,7 @@ pub fn is_newer(current: &str, candidate: &str) -> bool {
 }
 
 pub fn sha256_hex(bytes: &[u8]) -> String {
-    let digest = Sha256::digest(bytes);
-    digest.iter().map(|b| format!("{b:02x}")).collect()
+    ring::digest::digest(&ring::digest::SHA256, bytes).as_ref().iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// Downloads must come from the backend this agent already talks to, over

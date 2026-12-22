@@ -23,9 +23,9 @@ toml = "0.8"
 # already in the tree (via rust_socketio and toml).
 reqwest = { version = "0.12", features = ["json"] }
 toml_edit = "0.25"
-# Update verification: Ed25519 signatures, SHA-256 and version ordering.
-ed25519-dalek = "2"
-sha2 = "0.10"
+# Update verification: Ed25519 signatures and SHA-256 (ring is already in the
+# tree through rustls; it avoids curve25519-dalek, which has an open advisory).
+ring = "0.17"
 base64 = "0.22"
 semver = "1"
 chrono = { version = "0.4", features = ["serde"] }
