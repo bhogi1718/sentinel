@@ -1,3 +1,4 @@
+import { param } from "../../common/params";
 import { Request, Response } from "express";
 import { sendSuccess } from "../../common/ApiResponse";
 import { getOrg, getUser } from "../../common/requestContext";
@@ -29,13 +30,13 @@ export const organizationController = {
 
   async changeMemberRole(req: Request, res: Response): Promise<void> {
     const { role } = req.body as ChangeRoleInput;
-    await memberService.changeRole(getOrg(req), getUser(req), req.params.userId, role);
+    await memberService.changeRole(getOrg(req), getUser(req), param(req, "userId"), role);
     sendSuccess(res, { role });
   },
 
   /// Removing someone else, or leaving when it's the caller's own id.
   async removeMember(req: Request, res: Response): Promise<void> {
-    await memberService.remove(getOrg(req), getUser(req), req.params.userId);
+    await memberService.remove(getOrg(req), getUser(req), param(req, "userId"));
     sendSuccess(res, { removed: true });
   },
 };

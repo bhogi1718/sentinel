@@ -2,6 +2,10 @@ import { NextFunction, Request, Response } from "express";
 import { ZodError, ZodObject } from "zod";
 import { ApiError } from "../common/ApiError";
 
+export function setQuery(req: Request, query: Record<string, unknown>): void {
+  Object.defineProperty(req, "query", { value: query, writable: true, configurable: true, enumerable: true });
+}
+
 export function validateRequest(schema: ZodObject) {
   return (req: Request, _res: Response, next: NextFunction): void => {
     try {
@@ -19,7 +23,10 @@ export function validateRequest(schema: ZodObject) {
       // validated against the caller's schema immediately above, so this
       // assignment is safe despite the linter being unable to prove it.
       if (parsed.body !== undefined) req.body = parsed.body;
-      if (parsed.query !== undefined) Object.assign(req.query, parsed.query);
+      // Express 5 re-parses req.query on every read, so changes made to the
+      // object it returns are lost. Pin the validated (and coerced) values as
+      // the request's own property instead.
+      if (parsed.query !== undefined) setQuery(req, parsed.query as Record<string, unknown>);
       if (parsed.params !== undefined) Object.assign(req.params, parsed.params);
       next();
     } catch (err) {

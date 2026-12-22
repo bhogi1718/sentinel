@@ -1,3 +1,4 @@
+import { param } from "../../common/params";
 import { Request, Response, Router } from "express";
 import { sendSuccess } from "../../common/ApiResponse";
 import { asyncHandler } from "../../common/asyncHandler";
@@ -35,7 +36,7 @@ invitationRouter.delete(
   "/:invitationId",
   validateRequest(invitationIdSchema),
   asyncHandler(async (req: Request, res: Response) => {
-    await invitationService.revoke(getOrg(req).id, getUser(req), req.params.invitationId);
+    await invitationService.revoke(getOrg(req).id, getUser(req), param(req, "invitationId"));
     sendSuccess(res, { revoked: true });
   }),
 );
@@ -49,7 +50,7 @@ publicInvitationRouter.get(
   inviteRateLimiter,
   validateRequest(inviteTokenParamsSchema),
   asyncHandler(async (req: Request, res: Response) => {
-    sendSuccess(res, await invitationService.lookup(req.params.token));
+    sendSuccess(res, await invitationService.lookup(param(req, "token")));
   }),
 );
 
@@ -59,6 +60,6 @@ publicInvitationRouter.post(
   inviteRateLimiter,
   validateRequest(inviteTokenParamsSchema),
   asyncHandler(async (req: Request, res: Response) => {
-    sendSuccess(res, await invitationService.accept(getUser(req), req.params.token));
+    sendSuccess(res, await invitationService.accept(getUser(req), param(req, "token")));
   }),
 );

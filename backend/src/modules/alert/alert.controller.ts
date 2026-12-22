@@ -1,3 +1,4 @@
+import { param } from "../../common/params";
 import { Request, Response } from "express";
 import { sendSuccess } from "../../common/ApiResponse";
 import { getOrg, getUser } from "../../common/requestContext";
@@ -14,11 +15,11 @@ export const alertController = {
   },
 
   async updateRule(req: Request, res: Response): Promise<void> {
-    sendSuccess(res, await alertService.updateRule(getOrg(req).id, req.params.ruleId, req.body as UpdateRuleInput));
+    sendSuccess(res, await alertService.updateRule(getOrg(req).id, param(req, "ruleId"), req.body as UpdateRuleInput));
   },
 
   async deleteRule(req: Request, res: Response): Promise<void> {
-    await alertService.deleteRule(getOrg(req).id, req.params.ruleId);
+    await alertService.deleteRule(getOrg(req).id, param(req, "ruleId"));
     sendSuccess(res, { deleted: true });
   },
 
@@ -27,6 +28,6 @@ export const alertController = {
   },
 
   async acknowledge(req: Request, res: Response): Promise<void> {
-    sendSuccess(res, await alertService.acknowledge(getOrg(req).id, req.params.alertId, getUser(req).id));
+    sendSuccess(res, await alertService.acknowledge(getOrg(req).id, param(req, "alertId"), getUser(req).id));
   },
 };

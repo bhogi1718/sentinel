@@ -1,3 +1,4 @@
+import { param } from "../common/params";
 import { ApiError } from "../common/ApiError";
 import { asyncHandler } from "../common/asyncHandler";
 import { getUser } from "../common/requestContext";
@@ -12,7 +13,7 @@ import { organizationRepository } from "../modules/organization/organization.rep
 /// removing a member or changing their role takes effect immediately.
 export const orgContext = asyncHandler(async (req, _res, next) => {
   const user = getUser(req);
-  const orgId = req.params.orgId;
+  const orgId = param(req, "orgId");
   if (!orgId) throw ApiError.internal("orgContext used on a route without an :orgId param");
 
   const membership = await organizationRepository.findMembership(user.id, orgId);
