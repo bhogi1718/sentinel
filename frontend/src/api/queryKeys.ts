@@ -12,6 +12,7 @@ export const queryKeys = {
   alertsAll: (orgId: string) => ["organizations", orgId, "alerts"] as const,
   alerts: (orgId: string, state: string) => ["organizations", orgId, "alerts", "list", state] as const,
   scripts: (orgId: string) => ["organizations", orgId, "scripts"] as const,
+  scriptSchedules: (orgId: string) => ["organizations", orgId, "scripts", "schedules"] as const,
   scriptRuns: (orgId: string) => ["organizations", orgId, "scripts", "runs"] as const,
   alertRules: (orgId: string) => ["organizations", orgId, "alerts", "rules"] as const,
   organizations: ["organizations"] as const,

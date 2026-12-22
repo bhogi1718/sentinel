@@ -9,7 +9,7 @@ import { useDevices } from "@/features/devices/useDevices";
 import { useCurrentOrg } from "@/features/org/useOrg";
 import { formatRelativeTime } from "@/lib/time";
 import { usePageMeta } from "@/lib/usePageMeta";
-import { useScriptActions, useScriptRuns, useScripts } from "./useScripts";
+import { useScheduleActions, useScriptActions, useScriptRuns, useScriptSchedules, useScripts } from "./useScripts";
 
 const FIELD_CLASS =
   "rounded-lg border border-outline-variant bg-surface-container px-3 py-2.5 text-body-sm text-on-surface outline-none focus:border-primary/60 focus:ring-1 focus:ring-primary/30";
@@ -82,6 +82,7 @@ function RunOutput({ run }: { run: ScriptRun }) {
           </span>
           <span className="font-mono text-[10px] uppercase tracking-wider text-on-surface-variant">
             {run.startedByEmail} · {formatRelativeTime(run.startedAt)}
+            {run.scheduleId && " · scheduled"}
             {run.durationMs !== null && ` · ${(run.durationMs / 1000).toFixed(1)}s`}
             {run.exitCode !== null && ` · exit ${run.exitCode}`}
           </span>
@@ -95,6 +96,69 @@ function RunOutput({ run }: { run: ScriptRun }) {
   );
 }
 
+const INTERVALS = [
+  { minutes: 15, label: "Every 15 minutes" },
+  { minutes: 60, label: "Every hour" },
+  { minutes: 360, label: "Every 6 hours" },
+  { minutes: 1440, label: "Every day" },
+  { minutes: 10080, label: "Every week" },
+];
+
+function intervalLabel(minutes: number): string {
+  return INTERVALS.find((i) => i.minutes === minutes)?.label ?? `Every ${minutes} minutes`;
+}
+
+function NewScheduleForm({ orgId, scripts, onDone }: { orgId: string; scripts: Script[]; onDone: () => void }) {
+  const devices = useDevices(orgId);
+  const { create } = useScheduleActions(orgId);
+  const [scriptId, setScriptId] = useState(scripts[0]?.id ?? "");
+  const [deviceId, setDeviceId] = useState("");
+  const [minutes, setMinutes] = useState(60);
+  const list = devices.data ?? [];
+  const chosenDevice = deviceId || list[0]?.id || "";
+
+  return (
+    <Card className="flex flex-col gap-md p-md">
+      <select className={FIELD_CLASS} value={scriptId} onChange={(e) => setScriptId(e.target.value)} aria-label="Script">
+        {scripts.map((s) => (
+          <option key={s.id} value={s.id}>
+            {s.name}
+          </option>
+        ))}
+      </select>
+      <select className={FIELD_CLASS} value={chosenDevice} onChange={(e) => setDeviceId(e.target.value)} aria-label="Laptop">
+        {list.map((d) => (
+          <option key={d.id} value={d.id}>
+            {d.name}
+          </option>
+        ))}
+      </select>
+      <select className={FIELD_CLASS} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} aria-label="How often">
+        {INTERVALS.map((i) => (
+          <option key={i.minutes} value={i.minutes}>
+            {i.label}
+          </option>
+        ))}
+      </select>
+      <p className="text-body-sm text-on-surface-variant">
+        Runs as you, unattended. It skips a run while the laptop is offline or the last run is still going, and switches itself off if you stop being an Owner or turn off two-factor.
+      </p>
+      {create.isError && <InlineErrorBanner message={extractErrorMessage(create.error)} onRetry={() => create.reset()} />}
+      <div className="flex gap-sm">
+        <Button
+          variant="primary"
+          icon="check"
+          disabled={!scriptId || !chosenDevice || create.isPending}
+          onClick={() => create.mutate({ scriptId, deviceId: chosenDevice, intervalMinutes: minutes }, { onSuccess: onDone })}
+        >
+          Schedule it
+        </Button>
+        <Button onClick={onDone}>Cancel</Button>
+      </div>
+    </Card>
+  );
+}
+
 export function ScriptsPage() {
   usePageMeta("Scripts", "Saved PowerShell scripts you can run on your laptops.");
   const { org, can } = useCurrentOrg();
@@ -103,6 +167,9 @@ export function ScriptsPage() {
   const runs = useScriptRuns(org.id);
   const devices = useDevices(org.id);
   const { remove, run } = useScriptActions(org.id);
+  const schedules = useScriptSchedules(org.id);
+  const scheduleActions = useScheduleActions(org.id);
+  const [scheduling, setScheduling] = useState(false);
 
   const [editing, setEditing] = useState<Script | "new" | null>(null);
   const [running, setRunning] = useState<Script | null>(null);
@@ -197,6 +264,54 @@ export function ScriptsPage() {
           </div>
         </Card>
       )}
+
+      <section className="flex flex-col gap-sm">
+        <SectionLabel
+          trailing={
+            canManage && !scheduling && (scripts.data?.length ?? 0) > 0 ? (
+              <Button icon="add" onClick={() => setScheduling(true)}>
+                New schedule
+              </Button>
+            ) : undefined
+          }
+        >
+          Schedules
+        </SectionLabel>
+        {scheduling && scripts.data && <NewScheduleForm orgId={org.id} scripts={scripts.data} onDone={() => setScheduling(false)} />}
+        {scheduleActions.update.isError && <InlineErrorBanner message={extractErrorMessage(scheduleActions.update.error)} onRetry={() => scheduleActions.update.reset()} />}
+        {schedules.isError ? (
+          <InlineErrorBanner message={extractErrorMessage(schedules.error)} onRetry={() => void schedules.refetch()} />
+        ) : schedules.data && schedules.data.length > 0 ? (
+          schedules.data.map((s) => (
+            <Card key={s.id} className="flex flex-wrap items-center gap-md p-md">
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="truncate text-body-md text-on-surface">
+                  {s.script.name} on {s.device.name}
+                </span>
+                <span className="text-body-sm text-on-surface-variant">
+                  {intervalLabel(s.intervalMinutes)} · as {s.createdByEmail}
+                  {s.lastNote && ` · ${s.lastNote}`}
+                </span>
+                {s.enabled && <span className="font-mono text-[10px] uppercase tracking-wider text-on-surface-variant">Next {formatRelativeTime(s.nextRunAt)}</span>}
+              </div>
+              <StatusPill tone={s.enabled ? "success" : "default"} label={s.enabled ? "On" : "Off"} />
+              {canManage && (
+                <div className="flex gap-sm">
+                  <Button onClick={() => scheduleActions.update.mutate({ id: s.id, enabled: !s.enabled })} disabled={scheduleActions.update.isPending}>
+                    {s.enabled ? "Switch off" : "Switch on"}
+                  </Button>
+                  <Button icon="delete" variant="danger" onClick={() => scheduleActions.remove.mutate(s.id)} disabled={scheduleActions.remove.isPending}>
+                    Delete
+                  </Button>
+                </div>
+              )}
+            </Card>
+          ))
+        ) : (
+          !schedules.isLoading &&
+          !scheduling && <p className="px-xs text-body-sm text-on-surface-variant">No schedules yet.</p>
+        )}
+      </section>
 
       <section className="flex flex-col gap-sm">
         <SectionLabel>Recent runs</SectionLabel>

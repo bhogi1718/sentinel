@@ -14,6 +14,14 @@ Owners can save PowerShell scripts and run them on a laptop from the console. Th
 
 `POST /scripts/:id/run {deviceId}` creates a `ScriptRun` (status RUNNING, with its own copy of the script text) and returns 202. The backend emits `script:request`; the agent runs it with `powershell.exe -EncodedCommand` and answers `script:response {requestId, status, exitCode, output, durationMs}`. The reply is accepted only from the device the request went to. The dashboard polls the run list. A run with no reply for the time limit plus 30 s, or still running after 15 minutes, is marked failed.
 
-## Not built yet
+## Schedules
 
-Schedules. They are a separate step because an unattended run needs its own rules (what happens when a laptop is offline, overlapping runs, who is accountable for it).
+A schedule runs one saved script on one laptop every 15 minutes to 7 days. The server checks once a minute (`startScriptScheduler`). Rules, because nobody is watching:
+
+- **Accountable person:** it runs as whoever created or last changed it. Before each run that person must still be an Owner of the organization with two-factor on; otherwise the schedule switches itself off and says why.
+- **Offline laptop:** the run is skipped, not queued, so a laptop that comes back does not get a pile of runs.
+- **No overlap:** if the last run is still going, the next is skipped.
+- **Claimed once:** the due time is moved forward with a conditional update before running, so two overlapping ticks cannot both start it.
+- **Audited:** `SCHEDULE_SAVED` and `SCHEDULE_DELETED` when changed; each run writes the usual `SCRIPT_RUN` entry with the schedule id. Runs are marked "scheduled" in the history.
+
+Not built: cron expressions or a time of day (intervals only), and retries.
