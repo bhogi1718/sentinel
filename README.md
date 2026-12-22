@@ -23,6 +23,7 @@ A **Rust agent** runs as a Windows Service and streams live system state to a **
 - **Isolation:** every API route is scoped to `/api/orgs/:orgId`, realtime updates are delivered per organization, and agent replies are accepted only from the device that was asked. A real-database test suite proves it ([architecture](docs/architecture/multi-tenant-core.md)).
 - **Command history:** every remote command records who sent it and how it ended.
 - **Audit log:** owners and admins can see every screenshot, live view, file access and remote command - who, which device, when, and whether it worked - for 90 days. Entries can't be edited, even in the database ([how it works](docs/architecture/audit-log.md)).
+- **Security and API docs:** a [threat model](docs/threat-model.md) (what is defended, and the known gaps) and an [API reference](docs/api.md).
 - **Live demo:** with `DEMO_MODE=true`, a simulated laptop runs inside the backend and a **Try the demo** button lets anyone explore the dashboard without an account ([how it works](docs/architecture/demo-mode.md)).
 - **Auth:** sign-up and JWT login with refresh tokens. There is no password-reset flow yet, because it needs email.
 - **Runs as a Windows Service:** the agent starts on boot and reconnects on its own if the backend drops
