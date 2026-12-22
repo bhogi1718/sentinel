@@ -84,6 +84,7 @@ Details: [alerts.md](alerts.md).
 | Inventory, programs | `backend/src/modules/inventory` | [inventory.md](inventory.md) |
 | Services and event log | `backend/src/modules/service`, `eventlog` | [windows-services.md](windows-services.md) |
 | Agent updates | `agent/src/update.rs`, `backend/src/modules/agentupdate` | [agent-updates.md](agent-updates.md) |
+| Code signing | `.github/workflows/release-agent.yml`, `agent/scripts/verify-signature.ps1` | [code-signing.md](code-signing.md) |
 | Saved scripts | `agent/src/script_runner.rs`, `backend/src/modules/script` | [scripts.md](scripts.md) |
 | Lost mode | `agent/src/lost_mode.rs`, `backend/src/modules/lostmode` | [lost-mode.md](lost-mode.md) |
 | Audit log | `backend/src/modules/audit` | [audit-log.md](audit-log.md) |
