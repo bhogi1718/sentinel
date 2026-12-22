@@ -2,6 +2,7 @@ import { createApp } from "./app";
 import { startDemo } from "./demo/startDemo";
 import { env } from "./config/env";
 import { logger } from "./config/logger";
+import { startScriptScheduler } from "./modules/script/schedule.service";
 import { startAuditRetention } from "./modules/audit/auditRetention";
 import { startMetricsSampler } from "./modules/metrics/metricsSampler";
 import { settingsRepository } from "./modules/settings/settings.repository";
@@ -26,6 +27,7 @@ async function main(): Promise<void> {
 
   startAuditRetention();
   startMetricsSampler();
+  startScriptScheduler();
 
   settingsRepository
     .encryptPlaintextTokens()

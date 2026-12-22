@@ -16,6 +16,26 @@ export function useScriptRuns(orgId: string) {
   });
 }
 
+export function useScriptSchedules(orgId: string) {
+  return useQuery({ queryKey: queryKeys.scriptSchedules(orgId), queryFn: () => scriptsApi.listSchedules(orgId), refetchInterval: 30_000 });
+}
+
+export function useScheduleActions(orgId: string) {
+  const queryClient = useQueryClient();
+  const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.scriptSchedules(orgId) });
+  return {
+    create: useMutation({
+      mutationFn: (input: { scriptId: string; deviceId: string; intervalMinutes: number }) => scriptsApi.createSchedule(orgId, input),
+      onSuccess: refresh,
+    }),
+    update: useMutation({
+      mutationFn: (args: { id: string; enabled?: boolean; intervalMinutes?: number }) => scriptsApi.updateSchedule(orgId, args.id, { enabled: args.enabled, intervalMinutes: args.intervalMinutes }),
+      onSuccess: refresh,
+    }),
+    remove: useMutation({ mutationFn: (id: string) => scriptsApi.removeSchedule(orgId, id), onSuccess: refresh }),
+  };
+}
+
 export function useScriptActions(orgId: string) {
   const queryClient = useQueryClient();
   const refreshScripts = () => queryClient.invalidateQueries({ queryKey: queryKeys.scripts(orgId) });

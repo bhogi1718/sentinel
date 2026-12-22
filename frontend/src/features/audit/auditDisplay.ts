@@ -24,6 +24,8 @@ export const auditActionDisplay: Record<AuditAction, { label: string; icon: Icon
   SERVICE_CONTROLLED: { label: "Changed a Windows service", icon: "settings" },
   SCRIPT_SAVED: { label: "Saved a script", icon: "edit" },
   SCRIPT_DELETED: { label: "Deleted a script", icon: "delete" },
+  SCHEDULE_SAVED: { label: "Saved a script schedule", icon: "terminal" },
+  SCHEDULE_DELETED: { label: "Deleted a script schedule", icon: "delete" },
   SCRIPT_RUN: { label: "Ran a script", icon: "terminal" },
   LOST_MODE_SET: { label: "Marked a laptop missing", icon: "warning" },
   LOST_MODE_CLEARED: { label: "Marked a laptop found", icon: "check_circle" },

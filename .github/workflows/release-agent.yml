@@ -29,6 +29,47 @@ jobs:
       - run: cargo build --release
         env:
           SENTINEL_UPDATE_PUBKEY: ${{ vars.AGENT_UPDATE_PUBKEY }}
+      # Windows code signing (Authenticode) with Azure Artifact Signing, so
+      # SmartScreen and antivirus trust the exes. Skipped, with a message, until
+      # the secrets and variables in docs/architecture/code-signing.md are set.
+      # It runs BEFORE packaging and update signing: both hash the exes, so they
+      # must hash the signed files.
+      - name: Check whether code signing is set up
+        id: codesign
+        shell: pwsh
+        env:
+          TENANT: ${{ secrets.AZURE_TENANT_ID }}
+          CLIENT: ${{ secrets.AZURE_CLIENT_ID }}
+          SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          ENDPOINT: ${{ vars.SIGNING_ENDPOINT }}
+          ACCOUNT: ${{ vars.SIGNING_ACCOUNT }}
+          PROFILE: ${{ vars.SIGNING_PROFILE }}
+        run: |
+          $ready = $env:TENANT -and $env:CLIENT -and $env:SECRET -and $env:ENDPOINT -and $env:ACCOUNT -and $env:PROFILE
+          if (-not $ready) { Write-Host "Code signing is not set up: publishing unsigned exes (Windows SmartScreen will warn on install)." }
+          "enabled=$([bool]$ready)".ToLower() | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+      - name: Sign the exes (Authenticode)
+        if: steps.codesign.outputs.enabled == 'true'
+        uses: azure/artifact-signing-action@v2.0.0
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ vars.SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.SIGNING_PROFILE }}
+          files: |
+            ${{ github.workspace }}\agent\target\release\sentinel-agent.exe
+            ${{ github.workspace }}\agent\target\release\sentinel-agent-helper.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+      # A sign step that "succeeds" without signing would ship unsigned exes
+      # under a release that claims otherwise, so check the result.
+      - name: Check the signatures
+        if: steps.codesign.outputs.enabled == 'true'
+        shell: pwsh
+        run: ./scripts/verify-signature.ps1 target/release/sentinel-agent.exe target/release/sentinel-agent-helper.exe
       - name: Pack the zip and its checksum
         shell: pwsh
         run: ./scripts/package-release.ps1 -Version "${{ github.ref_name }}" -OutDir dist
