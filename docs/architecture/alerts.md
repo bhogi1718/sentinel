@@ -25,3 +25,7 @@ Because the server calls an address a member typed, it is treated as untrusted (
 An Admin can turn on email in Settings. Every alert and device notification then also goes by email to the Owners and Admins of the organization **who have confirmed their address** (see "Email confirmation" in accounts.md), up to 20 people. It is off by default, and the switch is unavailable until the server has `RESEND_API_KEY` and `EMAIL_FROM`.
 
 Viewers are never written to. Message text is escaped in the HTML body. A failure to send is logged and does not affect the alert. `PUT /settings/integrations/email {enabled}` needs `settings:manage`.
+
+### Your own email settings and quiet hours
+
+Each person has their own settings per organization (Settings > Email > "Your email alerts"): an on/off switch, and optional **quiet hours** such as 22:00 to 07:00 in their own time zone (taken from the browser; the window may run past midnight). Alerts that fire inside the window are not emailed to that person, and are not saved up for later: they stay visible in the console. Telegram and webhooks are organization-wide and ignore these settings. `GET|PUT /settings/my-notifications`, any member.

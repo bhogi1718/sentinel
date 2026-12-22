@@ -4,7 +4,7 @@ import { authRateLimiter } from "../../middleware/rateLimiter";
 import { requirePermission } from "../../middleware/requirePermission";
 import { validateRequest } from "../../middleware/validateRequest";
 import { settingsController } from "./settings.controller";
-import { connectTelegramSchema, connectWebhookSchema, emailAlertsSchema } from "./settings.validation";
+import { connectTelegramSchema, connectWebhookSchema, emailAlertsSchema, notificationPreferencesSchema } from "./settings.validation";
 
 /// Mounted at /api/orgs/:orgId/settings, inside the org-scoped router.
 export const settingsRouter = Router({ mergeParams: true });
@@ -23,6 +23,13 @@ settingsRouter.post(
   authRateLimiter,
   validateRequest(connectWebhookSchema),
   asyncHandler(settingsController.connectWebhook),
+);
+settingsRouter.get("/my-notifications", requirePermission("org:view"), asyncHandler(settingsController.getMyNotifications));
+settingsRouter.put(
+  "/my-notifications",
+  requirePermission("org:view"),
+  validateRequest(notificationPreferencesSchema),
+  asyncHandler(settingsController.setMyNotifications),
 );
 settingsRouter.put(
   "/integrations/email",
