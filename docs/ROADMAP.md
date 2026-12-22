@@ -31,7 +31,7 @@ What's left to build, in order. Each module gets its architecture agreed first, 
 ### 3. More alert channels
 
 - [x] Webhooks, including Discord (one per organization; also Slack and generic)
-- [ ] Email, through a provider with a web API
+- [x] Email, through a provider with a web API (confirmed Owners and Admins)
 - [ ] Phone push (installable web app)
 - [ ] Per-person preferences and quiet hours
 - [x] Password reset

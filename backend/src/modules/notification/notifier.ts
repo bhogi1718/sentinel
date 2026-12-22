@@ -1,4 +1,5 @@
 import { telegramService } from "../telegram/telegram.service";
+import { emailChannelService } from "./emailChannel.service";
 import { webhookService } from "./webhook.service";
 
 /// One message for every channel an organization has connected. `html` is
@@ -21,4 +22,5 @@ export function toPlainText(html: string): string {
 export function notifyOrg(orgId: string, notification: Notification): void {
   void telegramService.sendMessage(orgId, notification.html);
   void webhookService.send(orgId, toPlainText(notification.html));
+  void emailChannelService.send(orgId, toPlainText(notification.html));
 }

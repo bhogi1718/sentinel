@@ -8,6 +8,10 @@ vi.mock("./settings.repository", () => ({
   },
 }));
 
+vi.mock("../notification/emailChannel.service", () => ({
+  emailChannelService: { recipients: vi.fn().mockResolvedValue([]) },
+}));
+
 vi.mock("../telegram/telegram.service", () => ({
   telegramService: {
     isConfigured: vi.fn(),
@@ -35,7 +39,7 @@ describe("settingsService.getIntegrationStatus", () => {
     mockedRepo.get.mockResolvedValue(null);
 
     const status = await settingsService.getIntegrationStatus(ORG_ID);
-    expect(status).toEqual({ telegram: { connected: true }, webhook: { connected: false } });
+    expect(status).toEqual({ telegram: { connected: true }, email: { available: false, enabled: false, recipients: 0 }, webhook: { connected: false } });
     expect(mockedTelegram.isConfigured).toHaveBeenCalledWith(ORG_ID);
   });
 
@@ -44,7 +48,7 @@ describe("settingsService.getIntegrationStatus", () => {
     mockedRepo.get.mockResolvedValue(null);
 
     const status = await settingsService.getIntegrationStatus(ORG_ID);
-    expect(status).toEqual({ telegram: { connected: false }, webhook: { connected: false } });
+    expect(status).toEqual({ telegram: { connected: false }, email: { available: false, enabled: false, recipients: 0 }, webhook: { connected: false } });
   });
 });
 

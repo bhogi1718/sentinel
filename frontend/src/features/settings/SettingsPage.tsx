@@ -48,6 +48,12 @@ export function SettingsPage() {
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: integrationsKey }),
   });
 
+  const email = integrations?.email;
+  const emailMutation = useMutation({
+    mutationFn: (enabled: boolean) => settingsApi.setEmailAlerts(org.id, enabled),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: integrationsKey }),
+  });
+
   const disconnectMutation = useMutation({
     mutationFn: () => settingsApi.disconnectTelegram(org.id),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: integrationsKey }),
@@ -191,6 +197,37 @@ export function SettingsPage() {
           {disconnectWebhookMutation.isError && (
             <p className="text-body-sm text-error">{extractErrorMessage(disconnectWebhookMutation.error)}</p>
           )}
+        </Card>
+        <Card className="flex flex-col gap-sm p-md">
+          <div className="flex items-center justify-between gap-sm">
+            <div className="flex items-center gap-md">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Icon name="alternate_email" size={20} />
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <span className="text-body-md text-on-surface">Email</span>
+                <StatusPill
+                  tone={email?.enabled ? "success" : "default"}
+                  label={!email?.available ? "Not set up on this server" : email.enabled ? "On" : "Off"}
+                />
+              </div>
+            </div>
+            {canManageSettings && email?.available && (
+              <Button
+                variant={email.enabled ? "danger" : "primary"}
+                disabled={emailMutation.isPending}
+                onClick={() => emailMutation.mutate(!email.enabled)}
+              >
+                {emailMutation.isPending ? "…" : email.enabled ? "Turn off" : "Turn on"}
+              </Button>
+            )}
+          </div>
+          {email?.available && (
+            <p className="text-body-sm text-on-surface-variant">
+              Alerts go to the Owners and Admins who confirmed their email address ({email.recipients} now).
+            </p>
+          )}
+          {emailMutation.isError && <p className="text-body-sm text-error">{extractErrorMessage(emailMutation.error)}</p>}
         </Card>
       </section>
 

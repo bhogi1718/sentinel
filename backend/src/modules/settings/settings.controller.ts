@@ -2,7 +2,7 @@ import { Request, Response } from "express";
 import { sendSuccess } from "../../common/ApiResponse";
 import { getOrg } from "../../common/requestContext";
 import { settingsService } from "./settings.service";
-import { ConnectTelegramInput, ConnectWebhookInput } from "./settings.validation";
+import { ConnectTelegramInput, ConnectWebhookInput, EmailAlertsInput } from "./settings.validation";
 
 export const settingsController = {
   async getIntegrationStatus(req: Request, res: Response): Promise<void> {
@@ -19,6 +19,12 @@ export const settingsController = {
   async connectWebhook(req: Request, res: Response): Promise<void> {
     const { url } = req.body as ConnectWebhookInput;
     sendSuccess(res, { connected: true, ...(await settingsService.connectWebhook(getOrg(req).id, url)) });
+  },
+
+  async setEmailAlerts(req: Request, res: Response): Promise<void> {
+    const { enabled } = req.body as EmailAlertsInput;
+    await settingsService.setEmailAlerts(getOrg(req).id, enabled);
+    sendSuccess(res, { enabled });
   },
 
   async disconnectWebhook(req: Request, res: Response): Promise<void> {

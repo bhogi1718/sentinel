@@ -4,6 +4,8 @@ import { orgPath } from "./paths";
 export interface IntegrationStatus {
   telegram: { connected: boolean };
   /// Only the host of a saved webhook is ever returned; the rest is its secret.
+  /// available: the server can send email; recipients: confirmed Owners and Admins.
+  email: { available: boolean; enabled: boolean; recipients: number };
   webhook: { connected: boolean; host?: string; kind?: "discord" | "generic" };
 }
 
@@ -21,6 +23,10 @@ export const settingsApi = {
 
   async connectWebhook(orgId: string, url: string): Promise<void> {
     await apiClient.post(`${orgPath(orgId)}/settings/integrations/webhook`, { url });
+  },
+
+  async setEmailAlerts(orgId: string, enabled: boolean): Promise<void> {
+    await apiClient.put(`${orgPath(orgId)}/settings/integrations/email`, { enabled });
   },
 
   async disconnectWebhook(orgId: string): Promise<void> {

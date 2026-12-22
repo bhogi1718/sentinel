@@ -221,6 +221,8 @@ model OrganizationSettings {
   telegramChatId   String?
   /// A Discord/Slack/generic webhook, encrypted (the URL itself is the secret).
   webhookUrl       String?
+  /// Email alerts to confirmed Owners and Admins (needs email set up on the server).
+  emailAlerts      Boolean      @default(false)
   updatedAt        DateTime     @updatedAt
 
   @@map("organization_settings")

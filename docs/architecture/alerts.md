@@ -19,3 +19,9 @@ A rule says "tell me when this happens"; an alert is one occurrence of it on one
 An organization can connect one webhook (Settings > Integrations). It receives the same messages as Telegram, as plain text, through `notifyOrg` (`modules/notification/notifier.ts`), which every event and alert goes through. Discord addresses get `{content}` (with mentions disabled); everything else, such as Slack, gets `{text}`.
 
 Because the server calls an address a member typed, it is treated as untrusted (`common/publicUrl.ts`): https on port 443 only, no embedded login, every address the name resolves to must be public (not loopback, private, link-local such as the cloud metadata address, multicast, or IPv4 hidden inside IPv6), redirects are never followed, and each call times out after 5 seconds. The check runs when the address is saved and again on every send. A test message is sent before saving, and what the webhook answers is never echoed back. The address is stored encrypted and the console only ever shows its host.
+
+## Email
+
+An Admin can turn on email in Settings. Every alert and device notification then also goes by email to the Owners and Admins of the organization **who have confirmed their address** (see "Email confirmation" in accounts.md), up to 20 people. It is off by default, and the switch is unavailable until the server has `RESEND_API_KEY` and `EMAIL_FROM`.
+
+Viewers are never written to. Message text is escaped in the HTML body. A failure to send is logged and does not affect the alert. `PUT /settings/integrations/email {enabled}` needs `settings:manage`.
