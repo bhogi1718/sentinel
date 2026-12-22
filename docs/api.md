@@ -48,6 +48,8 @@ Request bodies are validated with Zod and refused with `400` if they do not matc
 | `POST /devices/:id/services/:name/:action` | `services:manage` | Start, stop or restart a service (audited) |
 | `GET /scripts`, `GET /scripts/runs`, `GET /scripts/runs/:runId` | `scripts:view` | Saved scripts and run history with output |
 | `POST /scripts`, `PUT /scripts/:id`, `DELETE /scripts/:id` | `scripts:manage` | Save, edit, delete (Owner, two-factor, audited) |
+| `GET /scripts/schedules` | `scripts:view` | Schedules with their last result |
+| `POST /scripts/schedules`, `PATCH /scripts/schedules/:id`, `DELETE /scripts/schedules/:id` | `scripts:manage` | Create, switch on/off or change interval, delete (Owner, two-factor, audited) |
 | `POST /scripts/:id/run` | `scripts:manage` | Run on a laptop that opted in; returns 202, poll the run |
 | `PUT /devices/:id/lost-mode` | `devices:manage` | Mark the laptop missing: lock it and show a message (audited) |
 | `DELETE /devices/:id/lost-mode` | `devices:manage` | Mark it found (audited) |

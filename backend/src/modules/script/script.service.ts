@@ -89,7 +89,20 @@ export const scriptService = {
     if (!script) throw ApiError.notFound("Script not found");
     const device = await deviceRepository.findInOrg(orgId, input.deviceId);
     if (!device) throw ApiError.notFound("Device not found");
+    return this.dispatch(orgId, actor, script, device, input.timeoutSeconds);
+  },
 
+  /// Sends the script to the laptop and records the run. Callers have
+  /// already checked who may do this; `scheduleId` marks a run a schedule
+  /// started.
+  async dispatch(
+    orgId: string,
+    actor: AuditActor,
+    script: { id: string; name: string; body: string },
+    device: NonNullable<Awaited<ReturnType<typeof deviceRepository.findInOrg>>>,
+    timeoutSecondsRequested?: number,
+    scheduleId?: string,
+  ) {
     const subject = { id: device.id, orgId, name: device.name };
     const detail = { script: script.name, sha256: sha256(script.body) };
     let agentSocket;
@@ -110,11 +123,12 @@ export const scriptService = {
         deviceName: device.name,
         startedById: actor.id,
         startedByEmail: actor.email,
+        scheduleId,
       },
     });
-    await auditService.record({ actor, device: subject, action: "SCRIPT_RUN", outcome: "SUCCESS", detail: { ...detail, runId: run.id } });
+    await auditService.record({ actor, device: subject, action: "SCRIPT_RUN", outcome: "SUCCESS", detail: { ...detail, runId: run.id, ...(scheduleId ? { scheduleId } : {}) } });
 
-    const timeoutSeconds = input.timeoutSeconds ?? DEFAULT_TIMEOUT_S;
+    const timeoutSeconds = timeoutSecondsRequested ?? DEFAULT_TIMEOUT_S;
     const requestId = randomUUID();
     const timeout = setTimeout(() => {
       pendingRuns.delete(requestId);

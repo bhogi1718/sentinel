@@ -151,16 +151,17 @@ model Organization {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  memberships  Membership[]
-  devices      Device[]
-  alertRules   AlertRule[]
-  scripts      Script[]
-  scriptRuns   ScriptRun[]
-  alerts       Alert[]
-  settings     OrganizationSettings?
-  auditEvents  AuditEvent[]
-  invitations  Invitation[]
-  pairingCodes PairingCode[]
+  memberships     Membership[]
+  devices         Device[]
+  alertRules      AlertRule[]
+  scripts         Script[]
+  scriptRuns      ScriptRun[]
+  scriptSchedules ScriptSchedule[]
+  alerts          Alert[]
+  settings        OrganizationSettings?
+  auditEvents     AuditEvent[]
+  invitations     Invitation[]
+  pairingCodes    PairingCode[]
 
   @@map("organizations")
 }
@@ -274,13 +275,14 @@ model Device {
   lostContact  String?
   createdAt    DateTime     @default(now())
 
-  events        Event[]
-  commands      Command[]
-  metricSamples MetricSample[]
-  alertRules    AlertRule[]
-  alerts        Alert[]
-  inventory     DeviceInventory?
-  programs      InstalledProgram[]
+  events          Event[]
+  commands        Command[]
+  metricSamples   MetricSample[]
+  alertRules      AlertRule[]
+  scriptSchedules ScriptSchedule[]
+  alerts          Alert[]
+  inventory       DeviceInventory?
+  programs        InstalledProgram[]
 
   // Target of the composite foreign keys on Event and Command: they
   // reference (id, orgId) together, so the database itself rejects a row
@@ -509,6 +511,8 @@ enum AuditAction {
   SCRIPT_SAVED
   SCRIPT_DELETED
   SCRIPT_RUN
+  SCHEDULE_SAVED
+  SCHEDULE_DELETED
 }
 
 enum AuditOutcome {
@@ -562,7 +566,8 @@ model Script {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
-  runs ScriptRun[]
+  runs      ScriptRun[]
+  schedules ScriptSchedule[]
 
   @@unique([orgId, name])
   @@index([orgId])
@@ -600,7 +605,36 @@ model ScriptRun {
   durationMs     Int?
   startedAt      DateTime        @default(now())
   finishedAt     DateTime?
+  /// Set when a schedule started this run rather than a person clicking Run.
+  scheduleId     String?
 
   @@index([orgId, startedAt])
   @@map("script_runs")
+}
+
+/// Runs a saved script on one laptop every intervalMinutes. Unattended code
+/// execution, so: it runs as its creator (who must still be an Owner with
+/// two-factor on, or it switches itself off), never overlaps itself, and
+/// skips - rather than queues - a run when the laptop is offline.
+model ScriptSchedule {
+  id              String       @id @default(uuid())
+  orgId           String
+  org             Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  scriptId        String
+  script          Script       @relation(fields: [scriptId], references: [id], onDelete: Cascade)
+  deviceId        String
+  device          Device       @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  createdById     String
+  createdByEmail  String
+  intervalMinutes Int
+  enabled         Boolean      @default(true)
+  nextRunAt       DateTime
+  lastRunAt       DateTime?
+  /// What the scheduler last did: started, skipped (offline, still running) or switched off (and why).
+  lastNote        String       @default("")
+  createdAt       DateTime     @default(now())
+
+  @@index([orgId])
+  @@index([enabled, nextRunAt])
+  @@map("script_schedules")
 }

@@ -18,6 +18,8 @@ export type AuditAction =
   | "SCRIPT_SAVED"
   | "SCRIPT_DELETED"
   | "SCRIPT_RUN"
+  | "SCHEDULE_SAVED"
+  | "SCHEDULE_DELETED"
   | "LOST_MODE_SET"
   | "LOST_MODE_CLEARED";
 
