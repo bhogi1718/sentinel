@@ -25,6 +25,7 @@ export function navItemsFor(orgId: string, can: (permission: Permission) => bool
     { to: routes.events(orgId), label: "Activity", shortLabel: "Activity", icon: "notifications" },
     { to: routes.programs(orgId), label: "Programs", shortLabel: "Programs", icon: "search" },
     { to: routes.alerts(orgId), label: "Alerts", shortLabel: "Alerts", icon: "warning" },
+    { to: routes.team(orgId), label: "Team", shortLabel: "Team", icon: "group", permission: "members:view" },
     { to: routes.audit(orgId), label: "Audit log", shortLabel: "Audit", icon: "policy", permission: "audit:view" },
     { to: routes.settings(orgId), label: "Settings", shortLabel: "Settings", icon: "settings" },
   ];

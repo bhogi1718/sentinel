@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { extractErrorMessage } from "@/api/client";
 import { InlineErrorBanner } from "@/components/ui/InlineErrorBanner";
 import { Button, PageHeader, SectionLabel, StateBlock, StatTile, StatusPill } from "@/components/ui/kit";
+import { GettingStartedCard } from "./GettingStartedCard";
 import { AddDeviceDialog } from "@/features/devices/AddDeviceDialog";
 import { DeviceCard } from "@/features/devices/DeviceCard";
 import { useDevices } from "@/features/devices/useDevices";
@@ -50,6 +51,8 @@ export function DashboardPage() {
         icon="apartment"
         trailing={<StatusPill tone="primary" label={org.role.toLowerCase()} />}
       />
+
+      {canManageDevices && <GettingStartedCard deviceCount={devices?.length} onAddDevice={() => setAddOpen(true)} />}
 
       <div className="grid grid-cols-2 gap-sm md:grid-cols-4">
         <StatTile label="Devices" value={devices ? String(total) : "—"} icon="devices" />
