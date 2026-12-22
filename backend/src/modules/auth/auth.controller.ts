@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { ApiError } from "../../common/ApiError";
 import { sendSuccess } from "../../common/ApiResponse";
+import { clearRefreshCookie, presentedRefreshToken, readRefreshCookie, sendTokens } from "../../common/refreshCookie";
 import { logger } from "../../config/logger";
 import { getUser } from "../../common/requestContext";
 import { authService } from "./auth.service";
@@ -22,19 +23,20 @@ import {
 
 export const authController = {
   async signup(req: Request, res: Response): Promise<void> {
-    const tokens = await authService.signup(req.body as SignupInput);
-    sendSuccess(res, tokens, 201);
+    sendTokens(res, await authService.signup(req.body as SignupInput), 201);
   },
 
   async login(req: Request, res: Response): Promise<void> {
     const { email, password } = req.body as LoginInput;
-    const tokens = await authService.login(email, password);
-    sendSuccess(res, tokens);
+    const result = await authService.login(email, password);
+    // A two-factor challenge has no session yet, so no cookie.
+    if ("refreshToken" in result) sendTokens(res, result);
+    else sendSuccess(res, result);
   },
 
   async loginWithTwoFactor(req: Request, res: Response): Promise<void> {
     const { challengeToken, code } = req.body as TwoFactorLoginInput;
-    sendSuccess(res, await authService.loginWithTwoFactor(challengeToken, code));
+    sendTokens(res, await authService.loginWithTwoFactor(challengeToken, code));
   },
 
   async twoFactorStatus(req: Request, res: Response): Promise<void> {
@@ -73,14 +75,19 @@ export const authController = {
   },
 
   async refresh(req: Request, res: Response): Promise<void> {
-    const { refreshToken } = req.body as RefreshInput;
-    const tokens = await authService.refresh(refreshToken);
-    sendSuccess(res, tokens);
+    try {
+      sendTokens(res, await authService.refresh(presentedRefreshToken(req)));
+    } catch (err) {
+      // A token that no longer works is useless: drop it.
+      if (err instanceof ApiError && err.statusCode === 401) clearRefreshCookie(res);
+      throw err;
+    }
   },
 
   async logout(req: Request, res: Response): Promise<void> {
-    const { refreshToken } = req.body as RefreshInput;
-    await authService.logout(refreshToken);
+    const presented = (req.body as RefreshInput).refreshToken ?? readRefreshCookie(req);
+    if (presented) await authService.logout(presented);
+    clearRefreshCookie(res);
     sendSuccess(res, { loggedOut: true });
   },
 

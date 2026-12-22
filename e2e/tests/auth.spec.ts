@@ -44,3 +44,25 @@ test("a new account gets an organization and a getting-started checklist", async
   await page.getByRole("link", { name: "Team" }).click();
   await expect(page.getByText("1 member in Nina Co")).toBeVisible();
 });
+
+test("the session lives in an httpOnly cookie, survives a reload, and ends on sign-out", async ({ page, context }) => {
+  await signIn(page, MAYA);
+  await expectSignedIn(page);
+
+  // Script on the page cannot see the refresh token: it is not in storage and
+  // not in document.cookie.
+  expect(await page.evaluate(() => localStorage.getItem("sentinel_refresh_token"))).toBeNull();
+  expect(await page.evaluate(() => document.cookie)).not.toContain("sentinel_refresh");
+  const cookie = (await context.cookies()).find((c) => c.name === "sentinel_refresh");
+  expect(cookie?.httpOnly).toBe(true);
+  expect(cookie?.sameSite).toBe("Strict");
+
+  await page.reload();
+  await expectSignedIn(page);
+  await expect(page.getByRole("heading", { name: "Acme Studio" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Account" }).click();
+  await page.getByRole("button", { name: "Log out" }).click();
+  await expect(page).toHaveURL(/localhost:5173\/(login)?$/);
+  expect((await context.cookies()).find((c) => c.name === "sentinel_refresh")).toBeUndefined();
+});

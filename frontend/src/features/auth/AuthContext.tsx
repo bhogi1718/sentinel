@@ -39,10 +39,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [queryClient]);
 
   const logout = useCallback(async () => {
-    const refreshToken = tokenStorage.getRefreshToken();
-    if (refreshToken) {
+    if (tokenStorage.hasSession()) {
       try {
-        await authApi.logout(refreshToken);
+        await authApi.logout(tokenStorage.getRefreshToken() ?? undefined);
       } catch {
         // Best-effort revoke; local state is cleared regardless.
       }
@@ -62,16 +61,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     async function restoreSession(): Promise<void> {
-      const refreshToken = tokenStorage.getRefreshToken();
-      if (!refreshToken) {
+      if (!tokenStorage.hasSession()) {
         setIsLoading(false);
         return;
       }
 
       try {
-        const tokens = await authApi.refresh(refreshToken);
+        const tokens = await authApi.refresh(tokenStorage.getRefreshToken() ?? undefined);
         setAccessToken(tokens.accessToken);
-        tokenStorage.setRefreshToken(tokens.refreshToken);
+        tokenStorage.keepSession(tokens);
         const currentUser = await authApi.me();
         setUser(currentUser);
       } catch {
@@ -86,10 +84,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const beginSession = useCallback(
-    async (tokens: { accessToken: string; refreshToken: string }) => {
+    async (tokens: { accessToken: string; refreshToken?: string }) => {
       clearUserData();
       setAccessToken(tokens.accessToken);
-      tokenStorage.setRefreshToken(tokens.refreshToken);
+      tokenStorage.keepSession(tokens);
       const currentUser = await authApi.me();
       setUser(currentUser);
     },

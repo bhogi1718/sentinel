@@ -1,5 +1,6 @@
 import { Request, Response, Router } from "express";
 import { sendSuccess } from "../../common/ApiResponse";
+import { sendTokens } from "../../common/refreshCookie";
 import { asyncHandler } from "../../common/asyncHandler";
 import { demoSessionRateLimiter } from "../../middleware/rateLimiter";
 import { demoService } from "./demo.service";
@@ -19,6 +20,6 @@ demoRouter.post(
   demoSessionRateLimiter,
   asyncHandler(async (_req: Request, res: Response) => {
     const tokens = await demoService.createSession();
-    sendSuccess(res, tokens, 201);
+    sendTokens(res, tokens, 201);
   }),
 );

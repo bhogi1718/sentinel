@@ -15,7 +15,7 @@ What's left to build, in order. Each module gets its architecture agreed first, 
 
 ### 1. Account security
 
-- [ ] Refresh token in an httpOnly cookie instead of `localStorage`
+- [x] Refresh token in an httpOnly cookie: built, switch on with `REFRESH_COOKIE` once the Vercel rewrite is set up ([how](architecture/accounts.md#refresh-token-cookie))
 - [x] Two-factor sign-in (authenticator app, recovery codes)
 - [x] Login lockout per account, and the same response time for unknown emails
 - [x] Single-use download links instead of an access token in the URL

@@ -18,9 +18,15 @@ export function setUnauthorizedHandler(handler: () => void): void {
   onUnauthorized = handler;
 }
 
+/// Marks requests as coming from this app: the server wants it on any
+/// request that relies on the refresh cookie (see backend common/refreshCookie.ts).
+const CLIENT_HEADERS = { "Content-Type": "application/json", "X-Sentinel-Client": "console" };
+
 export const apiClient = axios.create({
   baseURL: `${API_BASE_URL}/api`,
-  headers: { "Content-Type": "application/json" },
+  headers: CLIENT_HEADERS,
+  // The refresh cookie travels with every request to the API's own origin.
+  withCredentials: true,
 });
 
 apiClient.interceptors.request.use((config) => {
@@ -37,19 +43,19 @@ interface RetriableRequestConfig extends InternalAxiosRequestConfig {
 let refreshPromise: Promise<string> | null = null;
 
 async function refreshAccessToken(): Promise<string> {
-  const refreshToken = tokenStorage.getRefreshToken();
-  if (!refreshToken) {
-    throw new Error("No refresh token available");
+  if (!tokenStorage.hasSession()) {
+    throw new Error("No session to refresh");
   }
 
-  const response = await axios.post<{ success: true; data: { accessToken: string; refreshToken: string } }>(
+  const response = await axios.post<{ success: true; data: { accessToken: string; refreshToken?: string } }>(
     `${API_BASE_URL}/api/auth/refresh`,
-    { refreshToken },
+    { refreshToken: tokenStorage.getRefreshToken() ?? undefined },
+    { headers: CLIENT_HEADERS, withCredentials: true },
   );
 
   const tokens = response.data.data;
   setAccessToken(tokens.accessToken);
-  tokenStorage.setRefreshToken(tokens.refreshToken);
+  tokenStorage.keepSession(tokens);
   return tokens.accessToken;
 }
 

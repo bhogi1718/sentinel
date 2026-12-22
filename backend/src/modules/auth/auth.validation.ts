@@ -64,7 +64,8 @@ export const emailVerificationConfirmSchema = z.object({
 
 export const refreshSchema = z.object({
   body: z.object({
-    refreshToken: z.string().min(1, "Refresh token is required"),
+    // Absent when the browser keeps it in a cookie (REFRESH_COOKIE).
+    refreshToken: z.string().min(1, "Refresh token is required").optional(),
   }),
 });
 
