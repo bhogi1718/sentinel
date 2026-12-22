@@ -30,6 +30,18 @@ export function useCreatePairingCode(orgId: string) {
 
 /// Removes the device for good. Its cached data is dropped rather than
 /// refetched - the caller navigates away, and the device no longer exists.
+export function useLostMode(ref: DeviceRef) {
+  const queryClient = useQueryClient();
+  const refresh = (): void => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.device(ref.deviceId), exact: true });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.devices(ref.orgId) });
+  };
+  return {
+    markLost: useMutation({ mutationFn: (input: { message: string; contact: string }) => deviceApi.markLost(ref, input), onSuccess: refresh }),
+    markFound: useMutation({ mutationFn: () => deviceApi.markFound(ref), onSuccess: refresh }),
+  };
+}
+
 export function useRemoveDevice(ref: DeviceRef) {
   const queryClient = useQueryClient();
   return useMutation({

@@ -18,3 +18,9 @@ export async function connectedAgentFor(device: OrgDevice, action: string) {
 
   return agentSocket;
 }
+
+/// The device's live agent socket if there is one, without failing when
+/// there isn't (for things that are delivered when the agent next connects).
+export async function agentSocketIfConnected(deviceId: string) {
+  return (await findAgentSocket(deviceId)) ?? null;
+}

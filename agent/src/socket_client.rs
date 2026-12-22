@@ -202,6 +202,13 @@ impl SocketClient {
                         })
                     }
                 })
+                .on("lost:set", move |payload, _client| {
+                    Box::pin(async move {
+                        if let Some(request) = parse_request::<crate::lost_mode::LostRequest>(payload, "lost:set") {
+                            crate::lost_mode::apply(request, &crate::lost_mode::WAKE);
+                        }
+                    })
+                })
                 .on("update:request", {
                     let force_reconnect = force_reconnect.clone();
                     let server_url = self.server_url.clone();

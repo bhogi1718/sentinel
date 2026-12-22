@@ -22,6 +22,8 @@ export const auditActionDisplay: Record<AuditAction, { label: string; icon: Icon
   DEVICE_REMOVED: { label: "Removed a device", icon: "delete" },
   DEVICE_ADDED: { label: "Added a device", icon: "add" },
   SERVICE_CONTROLLED: { label: "Changed a Windows service", icon: "settings" },
+  LOST_MODE_SET: { label: "Marked a laptop missing", icon: "warning" },
+  LOST_MODE_CLEARED: { label: "Marked a laptop found", icon: "check_circle" },
   AGENT_UPDATED: { label: "Updated the agent", icon: "download" },
 };
 

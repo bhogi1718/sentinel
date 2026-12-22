@@ -263,6 +263,11 @@ model Device {
   lastSeenAt   DateTime?
   /// The agent's own version, as it reported on its last connection.
   agentVersion String?
+  /// Set while the laptop is marked missing: when, and what a finder should
+  /// see on the screen (see modules/lostmode).
+  lostAt       DateTime?
+  lostMessage  String?
+  lostContact  String?
   createdAt    DateTime     @default(now())
 
   events        Event[]
@@ -495,6 +500,8 @@ enum AuditAction {
   DEVICE_ADDED
   SERVICE_CONTROLLED
   AGENT_UPDATED
+  LOST_MODE_SET
+  LOST_MODE_CLEARED
 }
 
 enum AuditOutcome {

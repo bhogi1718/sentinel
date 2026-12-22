@@ -116,7 +116,7 @@ fn sleep() -> Result<(), String> {
     }
 }
 
-mod lock {
+pub mod lock {
     use windows::core::PWSTR;
     use windows::Win32::Foundation::{CloseHandle, HANDLE};
     use windows::Win32::Security::{

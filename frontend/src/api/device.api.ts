@@ -8,6 +8,10 @@ export interface Device {
   isOnline: boolean;
   lastSeenAt: string | null;
   agentVersion: string | null;
+  /// Set while the laptop is marked missing.
+  lostAt: string | null;
+  lostMessage: string | null;
+  lostContact: string | null;
   createdAt: string;
 }
 
@@ -38,6 +42,18 @@ export const deviceApi = {
 
   async cancelPairingCode(orgId: string, pairingCodeId: string): Promise<void> {
     await apiClient.delete(`${orgPath(orgId)}/devices/pairing-codes/${pairingCodeId}`);
+  },
+
+  /// Lock the laptop and show a message. `delivered` is false when it is off:
+  /// it is told the next time it connects.
+  async markLost(ref: DeviceRef, input: { message: string; contact: string }): Promise<{ delivered: boolean }> {
+    const response = await apiClient.put<{ success: true; data: { delivered: boolean } }>(`${devicePath(ref)}/lost-mode`, input);
+    return response.data.data;
+  },
+
+  async markFound(ref: DeviceRef): Promise<{ delivered: boolean }> {
+    const response = await apiClient.delete<{ success: true; data: { delivered: boolean } }>(`${devicePath(ref)}/lost-mode`);
+    return response.data.data;
   },
 
   async remove(ref: DeviceRef): Promise<void> {
