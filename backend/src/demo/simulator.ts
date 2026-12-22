@@ -2,7 +2,9 @@ import { EventType } from "@prisma/client";
 import { io, Socket } from "socket.io-client";
 import { logger } from "../config/logger";
 import {
+  eventLog,
   fileContents,
+  INVENTORY,
   initialMetrics,
   listFolder,
   nextMetrics,
@@ -10,6 +12,7 @@ import {
   processList,
   Random,
   renderScreen,
+  SERVICES,
 } from "./simulatedData";
 
 // The demo device. It connects to this server's /agent namespace with an
@@ -62,7 +65,7 @@ export function startDemoSimulator(options: SimulatorOptions): RunningSimulator 
   let bootReported = false;
 
   const socket: Socket = io(`${options.serverUrl}/agent`, {
-    auth: { token: options.deviceToken },
+    auth: { token: options.deviceToken, version: "0.4.0" },
     transports: ["websocket"],
     reconnectionDelay: 2_000,
   });
@@ -92,6 +95,7 @@ export function startDemoSimulator(options: SimulatorOptions): RunningSimulator 
 
   socket.on("connect", () => {
     logger.info("Demo device connected");
+    socket.emit("inventory:report", INVENTORY);
     if (!bootReported) {
       bootReported = true;
       report("BOOT");
@@ -110,6 +114,23 @@ export function startDemoSimulator(options: SimulatorOptions): RunningSimulator 
   socket.on("process:list:request", ({ requestId }: { requestId: string }) => {
     socket.emit("process:list:response", { requestId, processes: processList(random, ended) });
   });
+
+  socket.on("services:list:request", ({ requestId }: { requestId: string }) => {
+    socket.emit("services:list:response", { requestId, services: SERVICES });
+  });
+
+  // The demo organization blocks service changes before they get here; this
+  // keeps the device honest if one ever does.
+  socket.on("services:control:request", ({ requestId }: { requestId: string }) => {
+    socket.emit("services:control:response", { requestId, success: false, error: "Services can't be changed in the demo" });
+  });
+
+  socket.on(
+    "eventlog:request",
+    ({ requestId, level, hours, limit }: { requestId: string; level: string; hours: number; limit: number }) => {
+      socket.emit("eventlog:response", { requestId, events: eventLog(level, hours, limit) });
+    },
+  );
 
   socket.on("files:list:request", ({ requestId, path }: { requestId: string; path: string }) => {
     const entries = listFolder(path);

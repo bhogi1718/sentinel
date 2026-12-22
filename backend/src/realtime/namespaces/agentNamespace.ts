@@ -7,6 +7,8 @@ import { deviceService } from "../../modules/device/device.service";
 import { AuthenticatedDevice } from "../../modules/device/device.types";
 import { eventService } from "../../modules/event/event.service";
 import { reportEventSchema } from "../../modules/event/event.validation";
+import { eventLogService } from "../../modules/eventlog/eventlog.service";
+import { eventLogResponseSchema } from "../../modules/eventlog/eventlog.validation";
 import { fileService } from "../../modules/file/file.service";
 import { fileListErrorSchema, fileListResponseSchema } from "../../modules/file/file.validation";
 import { inventoryService } from "../../modules/inventory/inventory.service";
@@ -145,6 +147,15 @@ export function registerAgentNamespace(io: SocketIOServer): void {
       }
 
       metricsService.resolveResponse(device.id, parsed.data.requestId, parsed.data.metrics);
+    });
+
+    socket.on("eventlog:response", (payload: unknown) => {
+      const parsed = eventLogResponseSchema.safeParse(payload);
+      if (!parsed.success) {
+        logger.error(`Received malformed eventlog:response from device ${device.id}`);
+        return;
+      }
+      eventLogService.resolve(device.id, parsed.data);
     });
 
     socket.on("services:list:response", (payload: unknown) => {
