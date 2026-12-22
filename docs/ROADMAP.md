@@ -32,7 +32,7 @@ What's left to build, in order. Each module gets its architecture agreed first, 
 
 - [x] Webhooks, including Discord (one per organization; also Slack and generic)
 - [x] Email, through a provider with a web API (confirmed Owners and Admins)
-- [ ] Phone push (installable web app)
+- [x] Phone push (installable web app)
 - [x] Per-person preferences and quiet hours (email)
 - [x] Password reset
 - [x] Email verification for new accounts (does not block sign-in)

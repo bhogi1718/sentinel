@@ -1,4 +1,5 @@
 import { telegramService } from "../telegram/telegram.service";
+import { pushService } from "../push/push.service";
 import { emailChannelService } from "./emailChannel.service";
 import { webhookService } from "./webhook.service";
 
@@ -23,4 +24,5 @@ export function notifyOrg(orgId: string, notification: Notification): void {
   void telegramService.sendMessage(orgId, notification.html);
   void webhookService.send(orgId, toPlainText(notification.html));
   void emailChannelService.send(orgId, toPlainText(notification.html));
+  void pushService.sendToOrg(orgId, toPlainText(notification.html));
 }

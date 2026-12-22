@@ -35,6 +35,7 @@ model User {
   recoveryCodes      RecoveryCode[]
   passwordResets     PasswordResetToken[]
   emailVerifications EmailVerificationToken[]
+  pushSubscriptions  PushSubscription[]
   acknowledgedAlerts Alert[]
   memberships        Membership[]
   requestedCommands  Command[]
@@ -58,6 +59,22 @@ model PasswordResetToken {
 
   @@index([userId])
   @@map("password_reset_tokens")
+}
+
+/// A browser or phone that asked for push notifications (Web Push). The
+/// endpoint is the push service's address for that browser; p256dh and auth
+/// are its keys for encrypting what we send.
+model PushSubscription {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("push_subscriptions")
 }
 
 /// The link emailed to confirm an address. Stored hashed, single use.

@@ -29,3 +29,14 @@ Viewers are never written to. Message text is escaped in the HTML body. A failur
 ### Your own email settings and quiet hours
 
 Each person has their own settings per organization (Settings > Email > "Your email alerts"): an on/off switch, and optional **quiet hours** such as 22:00 to 07:00 in their own time zone (taken from the browser; the window may run past midnight). Alerts that fire inside the window are not emailed to that person, and are not saved up for later: they stay visible in the console. Telegram and webhooks are organization-wide and ignore these settings. `GET|PUT /settings/my-notifications`, any member.
+
+## Phone and browser push
+
+Settings > "Phone and browser" turns on notifications for the device in your hand. It uses Web Push: the console registers a small service worker (`/sw.js`, which only shows notifications and opens the console when one is tapped; it caches nothing), the browser gives back a subscription, and the server sends alerts to it through the browser's own push service (Google, Mozilla, Apple or Microsoft). The console is also installable (`manifest.webmanifest`).
+
+- **Off until the server has VAPID keys** (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`; generate with `npx web-push generate-vapid-keys`). Without them the card is hidden.
+- **Per person and device**, not per organization: a phone gets the alerts of every organization its owner is an Owner or Admin of, outside that person's quiet hours for the organization. At most 5 devices per person.
+- **The endpoint is checked against the known push services** (https, no port, no credentials) before it is stored, because the server will POST to it. Anything else is refused, so a subscription cannot be used to make the server call an arbitrary address.
+- A subscription the push service reports as gone (404 or 410) is deleted. Other failures are logged and the subscription stays.
+- **iPhone:** push works only after Sentinel is added to the Home Screen (iOS 16.4 or newer) and opened from there.
+- Notification text is the same short message the other channels get, cut to 180 characters.
