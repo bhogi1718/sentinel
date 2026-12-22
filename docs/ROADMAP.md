@@ -77,7 +77,7 @@ Runs code remotely, so it needs module 1 first.
 - [x] Playwright end-to-end tests (`e2e/`, run in CI)
 - [x] Readiness endpoint that checks the database, separate from `/health` (`/ready`)
 - [ ] Shared state (Redis or similar) so more than one backend instance can run
-- [ ] Docs: demo GIF and diagrams (threat model and API reference are written)
+- [x] Docs: diagrams (a demo GIF is still wanted; threat model and API reference are written)
 
 ## Needs a decision
 
