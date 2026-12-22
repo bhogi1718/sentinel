@@ -113,3 +113,44 @@ describe("email alerts", () => {
     expect(body.html).not.toContain("<script>");
   });
 });
+
+const mine = (u: U, body: unknown) => request(app).put(`/api/orgs/${org}/settings/my-notifications`).set(as(u)).send(body);
+
+describe("personal preferences", () => {
+  it("lets each person opt out, without affecting others", async () => {
+    await toggle(owner, true);
+    expect((await mine(admin, { emailAlerts: false, quietHours: null })).status).toBe(200);
+    notifyOrg(org, { html: "x" });
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(sentTo()).toEqual(["olga@acme.example"]);
+  });
+
+  it("holds email back during a person's quiet hours", async () => {
+    await toggle(owner, true);
+    // Quiet all day except the last minute, so it is quiet whenever this runs.
+    await mine(admin, { emailAlerts: true, quietHours: { startMinute: 0, endMinute: 1439, timezone: "UTC" } });
+    notifyOrg(org, { html: "x" });
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 100));
+    // 23:59 UTC is the one minute that isn't quiet.
+    const minute = new Date().getUTCHours() * 60 + new Date().getUTCMinutes();
+    expect(sentTo()).toEqual(minute === 1439 ? ["adam@acme.example", "olga@acme.example"] : ["olga@acme.example"]);
+  });
+
+  it("round-trips and any member can read their own", async () => {
+    const saved = { emailAlerts: true, quietHours: { startMinute: 1320, endMinute: 420, timezone: "Asia/Kolkata" } };
+    expect((await mine(viewer, saved)).status).toBe(200);
+    const res = await request(app).get(`/api/orgs/${org}/settings/my-notifications`).set(as(viewer));
+    expect((res.body as { data: unknown }).data).toEqual(saved);
+  });
+
+  it("refuses bad times and unknown zones", async () => {
+    for (const quietHours of [
+      { startMinute: -1, endMinute: 10, timezone: "UTC" },
+      { startMinute: 0, endMinute: 1440, timezone: "UTC" },
+      { startMinute: 0, endMinute: 10, timezone: "Mars/Base" },
+    ]) {
+      expect((await mine(owner, { emailAlerts: true, quietHours })).status).toBe(400);
+    }
+  });
+});

@@ -14,6 +14,7 @@ import { ChangePasswordDialog } from "./ChangePasswordDialog";
 import { TwoFactorDialog } from "./TwoFactorDialog";
 import { ConnectTelegramDialog } from "./ConnectTelegramDialog";
 import { ConnectWebhookDialog } from "./ConnectWebhookDialog";
+import { EmailPreferencesCard } from "./EmailPreferencesCard";
 import { InviteDialog } from "./InviteDialog";
 import { MembersList } from "./MembersList";
 import { PendingInvites } from "./PendingInvites";
@@ -229,6 +230,7 @@ export function SettingsPage() {
           )}
           {emailMutation.isError && <p className="text-body-sm text-error">{extractErrorMessage(emailMutation.error)}</p>}
         </Card>
+        {email?.available && !org.isDemo && <EmailPreferencesCard orgId={org.id} />}
       </section>
 
       {/* Appearance */}

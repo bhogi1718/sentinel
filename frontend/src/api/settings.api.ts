@@ -9,7 +9,23 @@ export interface IntegrationStatus {
   webhook: { connected: boolean; host?: string; kind?: "discord" | "generic" };
 }
 
+export interface NotificationPreferences {
+  emailAlerts: boolean;
+  /// Minutes after midnight in the given IANA time zone; may run past midnight.
+  quietHours: { startMinute: number; endMinute: number; timezone: string } | null;
+}
+
 export const settingsApi = {
+  async getMyNotifications(orgId: string): Promise<NotificationPreferences> {
+    const response = await apiClient.get<{ success: true; data: NotificationPreferences }>(`${orgPath(orgId)}/settings/my-notifications`);
+    return response.data.data;
+  },
+
+  async setMyNotifications(orgId: string, prefs: NotificationPreferences): Promise<NotificationPreferences> {
+    const response = await apiClient.put<{ success: true; data: NotificationPreferences }>(`${orgPath(orgId)}/settings/my-notifications`, prefs);
+    return response.data.data;
+  },
+
   async getIntegrationStatus(orgId: string): Promise<IntegrationStatus> {
     const response = await apiClient.get<{ success: true; data: IntegrationStatus }>(
       `${orgPath(orgId)}/settings/integrations`,

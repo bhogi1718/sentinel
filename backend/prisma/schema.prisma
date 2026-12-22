@@ -147,13 +147,19 @@ model Organization {
 /// A user's role within one organization. A user can belong to several
 /// organizations, with a different role in each.
 model Membership {
-  id        String       @id @default(uuid())
-  userId    String
-  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  orgId     String
-  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  role      OrgRole
-  createdAt DateTime     @default(now())
+  id               String       @id @default(uuid())
+  userId           String
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orgId            String
+  org              Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  role             OrgRole
+  createdAt        DateTime     @default(now())
+  /// This person's email alert settings for this organization. Quiet hours
+  /// are minutes after midnight in their own time zone (see notification/quietHours.ts).
+  emailAlerts      Boolean      @default(true)
+  quietStartMinute Int?
+  quietEndMinute   Int?
+  timezone         String?
 
   @@unique([userId, orgId])
   @@index([orgId])

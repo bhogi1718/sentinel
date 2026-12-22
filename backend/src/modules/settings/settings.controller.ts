@@ -1,8 +1,9 @@
 import { Request, Response } from "express";
 import { sendSuccess } from "../../common/ApiResponse";
-import { getOrg } from "../../common/requestContext";
+import { getOrg, getUser } from "../../common/requestContext";
+import { preferencesService } from "../notification/preferences.service";
 import { settingsService } from "./settings.service";
-import { ConnectTelegramInput, ConnectWebhookInput, EmailAlertsInput } from "./settings.validation";
+import { ConnectTelegramInput, ConnectWebhookInput, EmailAlertsInput, NotificationPreferencesInput } from "./settings.validation";
 
 export const settingsController = {
   async getIntegrationStatus(req: Request, res: Response): Promise<void> {
@@ -19,6 +20,14 @@ export const settingsController = {
   async connectWebhook(req: Request, res: Response): Promise<void> {
     const { url } = req.body as ConnectWebhookInput;
     sendSuccess(res, { connected: true, ...(await settingsService.connectWebhook(getOrg(req).id, url)) });
+  },
+
+  async getMyNotifications(req: Request, res: Response): Promise<void> {
+    sendSuccess(res, await preferencesService.get(getUser(req).id, getOrg(req).id));
+  },
+
+  async setMyNotifications(req: Request, res: Response): Promise<void> {
+    sendSuccess(res, await preferencesService.set(getUser(req).id, getOrg(req).id, req.body as NotificationPreferencesInput));
   },
 
   async setEmailAlerts(req: Request, res: Response): Promise<void> {
