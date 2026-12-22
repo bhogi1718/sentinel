@@ -41,7 +41,7 @@ What's left to build, in order. Each module gets its architecture agreed first, 
 
 - [x] Build the agent in CI and publish it on GitHub Releases with checksums (push an `agent-v*` tag)
 - [x] Installer that needs no Rust or C++ tools (`install-service.ps1` from the release zip)
-- [ ] Windows code signing (Authenticode), when the project qualifies. Update signing is done; this is about SmartScreen
+- [x] Windows code signing (Authenticode): release pipeline built, switches on when the Azure signing account is set up ([how](architecture/code-signing.md)). Update signing is done separately
 - [x] Agent version shown in the dashboard
 - [x] Agent updates: signed, started from the dashboard ([how it works](architecture/agent-updates.md))
 
