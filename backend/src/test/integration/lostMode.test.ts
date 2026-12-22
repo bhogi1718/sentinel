@@ -82,7 +82,7 @@ describe("marking a laptop missing", () => {
     expect(row.lostAt).not.toBeNull();
     expect(row.lostMessage).toBe("Reward offered.");
     expect(row.lostContact).toBe("ada@acme.example");
-    expect(emitted).toEqual([{ deviceId: laptop, event: "lost:set", payload: { active: true, message: "Reward offered.", contact: "ada@acme.example" } }]);
+    expect(emitted).toEqual([{ deviceId: laptop, event: "lost:set", payload: { active: true, message: "Reward offered.", contact: "ada@acme.example", trackLocation: false } }]);
 
     const entry = await prisma.auditEvent.findFirstOrThrow({ where: { action: "LOST_MODE_SET" } });
     expect(entry.outcome).toBe("SUCCESS");
@@ -132,7 +132,7 @@ describe("marking it found", () => {
     const row = await device();
     expect(row.lostAt).toBeNull();
     expect(row.lostMessage).toBeNull();
-    expect(emitted.at(-1)).toEqual({ deviceId: laptop, event: "lost:set", payload: { active: false, message: "", contact: "" } });
+    expect(emitted.at(-1)).toEqual({ deviceId: laptop, event: "lost:set", payload: { active: false, message: "", contact: "", trackLocation: false } });
     expect(await prisma.auditEvent.count({ where: { action: "LOST_MODE_CLEARED" } })).toBe(1);
   });
 

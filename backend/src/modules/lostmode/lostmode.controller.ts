@@ -12,7 +12,7 @@ export const lostModeController = {
       getAuditSubject(req),
       "LOST_MODE_SET",
       () => lostModeService.activate(getDevice(req), input),
-      { contact: input.contact },
+      { contact: input.contact, trackLocation: input.trackLocation },
     );
     sendSuccess(res, result);
   },

@@ -6,7 +6,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { Icon } from "@/components/ui/Icon";
 import { Button, Input } from "@/components/ui/kit";
 import { useCurrentDevice } from "@/features/devices/DeviceContext";
-import { useLostMode } from "@/features/devices/useDevices";
+import { useDeviceLocation, useLostMode } from "@/features/devices/useDevices";
 import { useCan } from "@/features/org/useOrg";
 import { formatRelativeTime } from "@/lib/time";
 
@@ -21,12 +21,16 @@ export function LostModeBanner() {
   const [askFound, setAskFound] = useState(false);
   const [message, setMessage] = useState("");
   const [contact, setContact] = useState("");
+  const [trackLocation, setTrackLocation] = useState(true);
   const lost = device.lostAt !== null;
+  const location = useDeviceLocation(ref, lost && device.lostTrackLocation && canManage);
+  const latest = location.data?.points[0];
+  const lastFix = location.data?.points.find((point) => point.latitude !== null && point.longitude !== null);
 
   function submit(e: FormEvent): void {
     e.preventDefault();
     if (contact.trim() === "") return;
-    markLost.mutate({ message: message.trim(), contact: contact.trim() }, { onSuccess: () => setAskLost(false) });
+    markLost.mutate({ message: message.trim(), contact: contact.trim(), trackLocation }, { onSuccess: () => setAskLost(false) });
   }
 
   if (!lost) {
@@ -64,6 +68,15 @@ export function LostModeBanner() {
               Message (optional)
             </label>
             <Input id="lost-message" icon="edit" value={message} maxLength={300} placeholder="Reward offered, please call." onChange={(e) => setMessage(e.target.value)} />
+            <label className="flex items-start gap-sm text-body-sm text-on-surface">
+              <input type="checkbox" className="mt-1" checked={trackLocation} onChange={(e) => setTrackLocation(e.target.checked)} />
+              <span>
+                Also show where it is while it is missing
+                <span className="block text-on-surface-variant">
+                  The laptop reports its position every few minutes (from Wi-Fi, IP or GPS), but only if it was set up to allow it (<code>allow_location</code> in its agent.toml). Reports are deleted when you mark it found.
+                </span>
+              </span>
+            </label>
             {markLost.isError && <p className="text-body-sm text-error">{extractErrorMessage(markLost.error)}</p>}
             <div className="mt-sm flex justify-end gap-sm">
               <Button type="button" variant="ghost" onClick={() => setAskLost(false)} disabled={markLost.isPending}>
@@ -98,6 +111,42 @@ export function LostModeBanner() {
           </Button>
         )}
       </div>
+      {canManage && device.lostTrackLocation && (
+        <div className="flex items-start gap-sm rounded-lg border border-outline-variant bg-surface-container-low px-md py-sm text-body-sm text-on-surface">
+          <Icon name="location_on" size={18} className="mt-0.5 shrink-0 text-primary" />
+          <div className="min-w-0">
+            {lastFix && lastFix.latitude !== null && lastFix.longitude !== null ? (
+              <>
+                <p className="font-medium">
+                  Last position {formatRelativeTime(lastFix.capturedAt)}: {lastFix.latitude.toFixed(5)}, {lastFix.longitude.toFixed(5)}
+                  {lastFix.accuracyMeters ? ` (within about ${lastFix.accuracyMeters} m` : ""}
+                  {lastFix.accuracyMeters && lastFix.source ? `, ${lastFix.source})` : lastFix.accuracyMeters ? ")" : ""}
+                </p>
+                <a
+                  className="inline-flex items-center gap-1 text-primary hover:underline"
+                  href={`https://www.openstreetmap.org/?mlat=${lastFix.latitude}&mlon=${lastFix.longitude}#map=16/${lastFix.latitude}/${lastFix.longitude}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Open on a map <Icon name="open_in_new" size={14} />
+                </a>
+              </>
+            ) : (
+              <p className="font-medium">No position yet.</p>
+            )}
+            {latest?.error && (
+              <p className="text-on-surface-variant">
+                Latest attempt {formatRelativeTime(latest.capturedAt)} failed: {latest.error}
+              </p>
+            )}
+            {!latest && (
+              <p className="text-on-surface-variant">
+                The laptop reports when it is online. It needs this version of the agent, <code>allow_location = true</code> in its agent.toml, and Windows Location turned on.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
       <ConfirmDialog
         open={askFound}
         title={`Mark ${device.name} as found?`}

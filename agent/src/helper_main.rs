@@ -17,6 +17,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod annotation_overlay;
+mod geolocation;
 // Shared by both binaries; each uses only its half.
 #[allow(dead_code)]
 mod helper_ipc;
@@ -290,6 +291,13 @@ async fn handle_request(
         }
         HelperRequest::AnnotateClear => {
             annotation_overlay::clear();
+        }
+        HelperRequest::Location => {
+            let response = tokio::task::spawn_blocking(geolocation::current)
+                .await
+                .unwrap_or_else(|e| helper_ipc::LocationResponse { error: Some(format!("location task failed: {e}")), ..Default::default() });
+            let payload = serde_json::to_vec(&response).map_err(|e| format!("failed to serialize location: {e}"))?;
+            server.write_all(&payload).await.map_err(|e| format!("failed to write location: {e}"))?;
         }
     }
 

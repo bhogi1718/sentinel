@@ -13,6 +13,8 @@ export const lostModeSchema = z.object({
   body: z.object({
     message: plain(300).default(""),
     contact: plain(120).min(1, "Say how a finder can reach you"),
+    /// Also have the laptop report where it is (only if its own agent.toml allows it).
+    trackLocation: z.boolean().default(false),
   }),
 });
 

@@ -16,6 +16,7 @@ import { metricsHistorySchema } from "../metrics/metrics.validation";
 import { processController } from "../process/process.controller";
 import { eventLogController } from "../eventlog/eventlog.controller";
 import { eventLogQuerySchema } from "../eventlog/eventlog.validation";
+import { locationController } from "../location/location.controller";
 import { lostModeController } from "../lostmode/lostmode.controller";
 import { lostModeSchema } from "../lostmode/lostmode.validation";
 import { agentUpdateController } from "../agentupdate/agentupdate.controller";
@@ -62,6 +63,7 @@ deviceScopedRouter.get(
   asyncHandler(eventLogController.list),
 );
 deviceScopedRouter.put("/lost-mode", requirePermission("devices:manage"), validateRequest(lostModeSchema), asyncHandler(lostModeController.activate));
+deviceScopedRouter.get("/location", requirePermission("devices:manage"), asyncHandler(locationController.get));
 deviceScopedRouter.delete("/lost-mode", requirePermission("devices:manage"), asyncHandler(lostModeController.clear));
 deviceScopedRouter.get("/agent-update", requirePermission("devices:view"), asyncHandler(agentUpdateController.status));
 deviceScopedRouter.post(

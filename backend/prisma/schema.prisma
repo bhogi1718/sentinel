@@ -259,27 +259,30 @@ model OrganizationSettings {
 /// A laptop running the Sentinel Rust agent. The agent authenticates with
 /// its own token (stored hashed), which also determines its organization.
 model Device {
-  id           String       @id @default(uuid())
-  orgId        String
-  org          Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
-  name         String
-  tokenHash    String       @unique
-  isOnline     Boolean      @default(false)
-  lastSeenAt   DateTime?
+  id                String       @id @default(uuid())
+  orgId             String
+  org               Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name              String
+  tokenHash         String       @unique
+  isOnline          Boolean      @default(false)
+  lastSeenAt        DateTime?
   /// The agent's own version, as it reported on its last connection.
-  agentVersion String?
+  agentVersion      String?
   /// Set while the laptop is marked missing: when, and what a finder should
   /// see on the screen (see modules/lostmode).
-  lostAt       DateTime?
-  lostMessage  String?
-  lostContact  String?
-  createdAt    DateTime     @default(now())
+  lostAt            DateTime?
+  lostMessage       String?
+  lostContact       String?
+  /// Whether the person who marked it missing asked it to report where it is.
+  lostTrackLocation Boolean      @default(false)
+  createdAt         DateTime     @default(now())
 
   events          Event[]
   commands        Command[]
   metricSamples   MetricSample[]
   alertRules      AlertRule[]
   scriptSchedules ScriptSchedule[]
+  locations       DeviceLocation[]
   alerts          Alert[]
   inventory       DeviceInventory?
   programs        InstalledProgram[]
@@ -637,4 +640,23 @@ model ScriptSchedule {
   @@index([orgId])
   @@index([enabled, nextRunAt])
   @@map("script_schedules")
+}
+
+/// Where a missing laptop said it was (modules/location). Only written while
+/// it is marked missing with location requested, capped at the latest 50, and
+/// all deleted when it is marked found. A row with an error and no position
+/// records why a report could not be made (Location turned off, no helper).
+model DeviceLocation {
+  id             String   @id @default(uuid())
+  deviceId       String
+  device         Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  latitude       Float?
+  longitude      Float?
+  accuracyMeters Int?
+  source         String   @default("")
+  error          String?
+  capturedAt     DateTime @default(now())
+
+  @@index([deviceId, capturedAt])
+  @@map("device_locations")
 }

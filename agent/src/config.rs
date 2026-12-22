@@ -19,6 +19,10 @@ pub struct Config {
     /// Off unless the laptop's owner turns it on here; nothing remote can.
     #[serde(default)]
     pub allow_scripts: bool,
+    /// Whether this laptop will report where it is while it is marked
+    /// missing. Off unless its owner turns it on here; nothing remote can.
+    #[serde(default)]
+    pub allow_location: bool,
 }
 
 fn default_battery_low_threshold() -> u8 {

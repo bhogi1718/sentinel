@@ -16,5 +16,6 @@ export interface OrgDevice {
   lostAt: Date | null;
   lostMessage: string | null;
   lostContact: string | null;
+  lostTrackLocation: boolean;
   createdAt: Date;
 }

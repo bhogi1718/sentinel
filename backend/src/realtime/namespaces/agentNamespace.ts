@@ -17,6 +17,7 @@ import { metricsService } from "../../modules/metrics/metrics.service";
 import { metricsResponseSchema } from "../../modules/metrics/metrics.validation";
 import { scriptService } from "../../modules/script/script.service";
 import { scriptResponseSchema } from "../../modules/script/script.validation";
+import { locationReportSchema, locationService } from "../../modules/location/location.service";
 import { lostModeService } from "../../modules/lostmode/lostmode.service";
 import { agentUpdateService } from "../../modules/agentupdate/agentupdate.service";
 import { updateResponseSchema } from "../../modules/agentupdate/agentupdate.validation";
@@ -132,6 +133,17 @@ export function registerAgentNamespace(io: SocketIOServer): void {
           });
         }
       })();
+    });
+
+    socket.on("location:report", (payload: unknown) => {
+      const parsed = locationReportSchema.safeParse(payload);
+      if (!parsed.success) {
+        logger.error(`Received malformed location:report from device ${device.id}`);
+        return;
+      }
+      locationService.record(device.id, parsed.data).catch((err: unknown) => {
+        logger.error(`Failed to store a location for device ${device.id}`, { error: err instanceof Error ? err.message : err });
+      });
     });
 
     socket.on("inventory:report", (payload: unknown) => {

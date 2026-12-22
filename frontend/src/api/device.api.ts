@@ -12,7 +12,24 @@ export interface Device {
   lostAt: string | null;
   lostMessage: string | null;
   lostContact: string | null;
+  lostTrackLocation: boolean;
   createdAt: string;
+}
+
+export interface LocationPoint {
+  id: string;
+  latitude: number | null;
+  longitude: number | null;
+  accuracyMeters: number | null;
+  source: string;
+  /// Why there is no position in this report.
+  error: string | null;
+  capturedAt: string;
+}
+
+export interface DeviceLocations {
+  requested: boolean;
+  points: LocationPoint[];
 }
 
 /// A code an agent exchanges for a new device and its token. The code is
@@ -46,8 +63,14 @@ export const deviceApi = {
 
   /// Lock the laptop and show a message. `delivered` is false when it is off:
   /// it is told the next time it connects.
-  async markLost(ref: DeviceRef, input: { message: string; contact: string }): Promise<{ delivered: boolean }> {
+  async markLost(ref: DeviceRef, input: { message: string; contact: string; trackLocation: boolean }): Promise<{ delivered: boolean }> {
     const response = await apiClient.put<{ success: true; data: { delivered: boolean } }>(`${devicePath(ref)}/lost-mode`, input);
+    return response.data.data;
+  },
+
+  /// Where a missing laptop last said it was (newest first).
+  async location(ref: DeviceRef): Promise<DeviceLocations> {
+    const response = await apiClient.get<{ success: true; data: DeviceLocations }>(`${devicePath(ref)}/location`);
     return response.data.data;
   },
 

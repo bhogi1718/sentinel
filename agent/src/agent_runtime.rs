@@ -195,8 +195,9 @@ pub async fn run(config_path: &Path, shutdown: CancellationToken) {
     let power_task = tokio::spawn(events::power_watcher::run(client_rx.clone(), shutdown.clone()));
 
     let lost_mode_task = tokio::spawn(crate::lost_mode::run(shutdown.clone()));
+    let location_task = tokio::spawn(crate::location::run(client_rx.clone(), config.allow_location, shutdown.clone()));
     let inventory_task = tokio::spawn(crate::inventory::run(client_rx.clone(), shutdown.clone()));
 
-    let _ = tokio::join!(connection_task, network_task, battery_task, session_task, power_task, inventory_task, lost_mode_task);
+    let _ = tokio::join!(connection_task, network_task, battery_task, session_task, power_task, inventory_task, lost_mode_task, location_task);
     info!("Sentinel Agent shut down cleanly");
 }

@@ -53,6 +53,7 @@ Request bodies are validated with Zod and refused with `400` if they do not matc
 | `POST /scripts/:id/run` | `scripts:manage` | Run on a laptop that opted in; returns 202, poll the run |
 | `PUT /devices/:id/lost-mode` | `devices:manage` | Mark the laptop missing: lock it and show a message (audited) |
 | `DELETE /devices/:id/lost-mode` | `devices:manage` | Mark it found (audited) |
+| `GET /devices/:id/location` | `devices:manage` | Reports from a missing laptop that was asked to share its location (empty otherwise) |
 | `GET /devices/:id/agent-update` | `devices:view` | Is a newer signed agent release available |
 | `POST /devices/:id/agent-update` | `devices:manage` | Tell the agent to install it (audited; the agent verifies the signature) |
 | `GET /devices/:id/event-log?log=&level=&hours=&limit=` | `processes:view` | Read-only Windows event log (System or Application) |
