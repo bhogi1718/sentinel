@@ -82,14 +82,16 @@ pub struct SocketClient {
     server_url: String,
     device_token: String,
     browse_root: PathBuf,
+    allow_scripts: bool,
 }
 
 impl SocketClient {
-    pub fn new(server_url: String, device_token: String, browse_root: PathBuf) -> Self {
+    pub fn new(server_url: String, device_token: String, browse_root: PathBuf, allow_scripts: bool) -> Self {
         Self {
             server_url,
             device_token,
             browse_root,
+            allow_scripts,
         }
     }
 
@@ -199,6 +201,16 @@ impl SocketClient {
                         let force_reconnect = force_reconnect.clone();
                         Box::pin(async move {
                             tokio::spawn(handle_command(payload, client, force_reconnect));
+                        })
+                    }
+                })
+                .on("script:request", {
+                    let force_reconnect = force_reconnect.clone();
+                    let allow_scripts = self.allow_scripts;
+                    move |payload, client| {
+                        let force_reconnect = force_reconnect.clone();
+                        Box::pin(async move {
+                            tokio::spawn(handle_script_request(payload, client, force_reconnect, allow_scripts));
                         })
                     }
                 })
@@ -585,6 +597,24 @@ fn parse_request<T: serde::de::DeserializeOwned>(payload: Payload, what: &str) -
             error!("Failed to parse {what} payload: {e}");
             None
         }
+    }
+}
+
+/// script:request -> script:response. Runs only if this laptop opted in; a
+/// laptop that did not answers "refused" so the console does not wait.
+async fn handle_script_request(payload: Payload, client: Client, force_reconnect: Arc<Notify>, allow_scripts: bool) {
+    let Some(request) = parse_request::<crate::script_runner::ScriptRequest>(payload, "script:request") else {
+        return;
+    };
+    info!("Script run requested (allowed: {allow_scripts})");
+
+    let result = crate::script_runner::run(&request, allow_scripts).await;
+    let mut response = serde_json::to_value(&result).unwrap_or_else(|_| serde_json::json!({ "status": "failed", "output": "" }));
+    response["requestId"] = serde_json::Value::String(request.request_id.clone());
+
+    if let Err(e) = client.emit("script:response", response).await {
+        error!("Failed to send script:response: {e}");
+        force_reconnect.notify_one();
     }
 }
 

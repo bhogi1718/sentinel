@@ -22,6 +22,8 @@ export const PERMISSIONS = [
   "audit:view",
   "alerts:view",
   "alerts:manage",
+  "scripts:view",
+  "scripts:manage",
   "members:manage",
   "org:manage",
 ] as const;

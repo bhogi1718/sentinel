@@ -15,6 +15,8 @@ import { inventoryService } from "../../modules/inventory/inventory.service";
 import { inventoryReportSchema } from "../../modules/inventory/inventory.validation";
 import { metricsService } from "../../modules/metrics/metrics.service";
 import { metricsResponseSchema } from "../../modules/metrics/metrics.validation";
+import { scriptService } from "../../modules/script/script.service";
+import { scriptResponseSchema } from "../../modules/script/script.validation";
 import { lostModeService } from "../../modules/lostmode/lostmode.service";
 import { agentUpdateService } from "../../modules/agentupdate/agentupdate.service";
 import { updateResponseSchema } from "../../modules/agentupdate/agentupdate.validation";
@@ -160,6 +162,15 @@ export function registerAgentNamespace(io: SocketIOServer): void {
         return;
       }
       eventLogService.resolve(device.id, parsed.data);
+    });
+
+    socket.on("script:response", (payload: unknown) => {
+      const parsed = scriptResponseSchema.safeParse(payload);
+      if (!parsed.success) {
+        logger.error(`Received malformed script:response from device ${device.id}`);
+        return;
+      }
+      scriptService.resolve(device.id, parsed.data);
     });
 
     socket.on("update:response", (payload: unknown) => {

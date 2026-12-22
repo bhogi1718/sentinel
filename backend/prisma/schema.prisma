@@ -40,6 +40,8 @@ model User {
   memberships        Membership[]
   requestedCommands  Command[]
   auditEvents        AuditEvent[]
+  scripts            Script[]
+  scriptRuns         ScriptRun[]
   sentInvitations    Invitation[]             @relation("InvitationCreator")
   pairingCodes       PairingCode[]            @relation("PairingCodeCreator")
 
@@ -152,6 +154,8 @@ model Organization {
   memberships  Membership[]
   devices      Device[]
   alertRules   AlertRule[]
+  scripts      Script[]
+  scriptRuns   ScriptRun[]
   alerts       Alert[]
   settings     OrganizationSettings?
   auditEvents  AuditEvent[]
@@ -502,6 +506,9 @@ enum AuditAction {
   AGENT_UPDATED
   LOST_MODE_SET
   LOST_MODE_CLEARED
+  SCRIPT_SAVED
+  SCRIPT_DELETED
+  SCRIPT_RUN
 }
 
 enum AuditOutcome {
@@ -537,4 +544,63 @@ model AuditEvent {
   @@index([orgId, occurredAt])
   @@index([occurredAt])
   @@map("audit_events")
+}
+
+/// A PowerShell script an Owner saved for the organization to run on its
+/// laptops (see modules/script). Running one is remote code execution, so
+/// it is Owner-only, needs two-factor sign-in, is audited, and only works on
+/// laptops that opted in.
+model Script {
+  id          String       @id @default(uuid())
+  orgId       String
+  org         Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  name        String
+  description String       @default("")
+  body        String
+  createdById String?
+  createdBy   User?        @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  runs ScriptRun[]
+
+  @@unique([orgId, name])
+  @@index([orgId])
+  @@map("scripts")
+}
+
+enum ScriptRunStatus {
+  RUNNING
+  SUCCESS
+  FAILED
+  TIMEOUT
+  /// The laptop has not allowed remote scripts (allow_scripts in agent.toml).
+  REFUSED
+}
+
+/// One execution of a script on one laptop. It keeps its own copy of the
+/// script text, so the history shows exactly what ran even after the script
+/// is edited or deleted.
+model ScriptRun {
+  id             String          @id @default(uuid())
+  orgId          String
+  org            Organization    @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  scriptId       String?
+  script         Script?         @relation(fields: [scriptId], references: [id], onDelete: SetNull)
+  scriptName     String
+  body           String
+  deviceId       String?
+  deviceName     String
+  startedById    String?
+  startedBy      User?           @relation(fields: [startedById], references: [id], onDelete: SetNull)
+  startedByEmail String
+  status         ScriptRunStatus @default(RUNNING)
+  exitCode       Int?
+  output         String          @default("")
+  durationMs     Int?
+  startedAt      DateTime        @default(now())
+  finishedAt     DateTime?
+
+  @@index([orgId, startedAt])
+  @@map("script_runs")
 }

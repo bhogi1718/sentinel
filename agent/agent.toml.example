@@ -18,3 +18,8 @@ network_check_interval_secs = 15
 # The service runs as LocalSystem, whose own USERPROFILE points at the
 # SYSTEM profile, not yours, so this can't be auto-detected.
 browse_root = "C:\\Users\\REPLACE_WITH_YOUR_USERNAME"
+
+# Let the console run saved PowerShell scripts on this laptop (as SYSTEM).
+# Off by default and only changeable here, on the laptop. Leave it off unless
+# you want that. The installer's -AllowScripts switch sets it.
+allow_scripts = false

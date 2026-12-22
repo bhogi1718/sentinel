@@ -38,6 +38,12 @@ export const PERMISSIONS = {
   "alerts:view": "VIEWER",
   /// Creating and changing rules, and acknowledging alerts.
   "alerts:manage": "ADMIN",
+  /// Reading saved scripts and their run history (output can contain anything
+  /// a script printed).
+  "scripts:view": "ADMIN",
+  /// Saving, running and deleting scripts: remote code execution as SYSTEM on
+  /// every laptop that opted in. Owners only, and they need two-factor sign-in.
+  "scripts:manage": "OWNER",
   "members:manage": "OWNER",
   "org:manage": "OWNER",
 } as const satisfies Record<string, OrgRole>;
@@ -50,7 +56,7 @@ const ALL_PERMISSIONS = Object.keys(PERMISSIONS) as Permission[];
 /// role: each would change the demo for every other visitor (adding a
 /// device would even let a visitor connect a real agent and show its
 /// screen to everyone). See docs/architecture/demo-mode.md.
-const DEMO_RESTRICTED = new Set<Permission>(["devices:manage", "settings:manage", "members:manage", "org:manage", "alerts:manage", "services:manage"]);
+const DEMO_RESTRICTED = new Set<Permission>(["devices:manage", "settings:manage", "members:manage", "org:manage", "alerts:manage", "services:manage", "scripts:manage"]);
 
 /// Where the permission is being exercised. Only the demo organization
 /// narrows what a role allows.

@@ -6,6 +6,7 @@ import { createOrganizationRateLimiter } from "../../middleware/rateLimiter";
 import { requirePermission } from "../../middleware/requirePermission";
 import { validateRequest } from "../../middleware/validateRequest";
 import { alertRouter } from "../alert/alert.routes";
+import { scriptRouter } from "../script/script.routes";
 import { programsRouter } from "../inventory/inventory.routes";
 import { auditRouter } from "../audit/audit.routes";
 import { deviceRouter, fileDownloadRouter } from "../device/device.routes";
@@ -56,6 +57,7 @@ orgScopedRouter.use("/events", eventRouter);
 orgScopedRouter.use("/settings", settingsRouter);
 orgScopedRouter.use("/audit", auditRouter);
 orgScopedRouter.use("/alerts", alertRouter);
+orgScopedRouter.use("/scripts", scriptRouter);
 orgScopedRouter.use("/programs", programsRouter);
 orgScopedRouter.use("/invites", invitationRouter);
 
