@@ -25,7 +25,13 @@ A **Rust agent** runs as a Windows Service and streams live system state to a **
 - **Audit log:** owners and admins can see every screenshot, live view, file access and remote command - who, which device, when, and whether it worked - for 90 days. Entries can't be edited, even in the database ([how it works](docs/architecture/audit-log.md)).
 - **Security and API docs:** a [threat model](docs/threat-model.md) (what is defended, and the known gaps) and an [API reference](docs/api.md).
 - **Live demo:** with `DEMO_MODE=true`, a simulated laptop runs inside the backend and a **Try the demo** button lets anyone explore the dashboard without an account ([how it works](docs/architecture/demo-mode.md)).
-- **Auth:** sign-up and JWT login with refresh tokens. There is no password-reset flow yet, because it needs email.
+- **Alerts:** rules on CPU, memory, disk and battery, delivered by Telegram, signed webhooks, email (per-person switch and quiet hours) and Web Push to your phone ([how it works](docs/architecture/alerts.md))
+- **History and inventory:** charts of each laptop's metrics over time, its hardware, and a searchable list of installed programs across the organization
+- **Windows services and event log:** see, start, stop and restart services, and read recent Application and System errors, without remote desktop ([how it works](docs/architecture/windows-services.md))
+- **Team:** a Team page for members, roles and invites, and a first-run checklist for new organizations
+- **Auth:** sign-up and JWT login with refresh tokens, two-factor sign-in, account lockout, password reset and email confirmation (email needs a Resend key, see the env list in `backend/.env.example`) ([how it works](docs/architecture/accounts.md))
+- **Tests:** backend integration tests on an in-memory database, and Playwright end-to-end tests in a real browser ([`e2e/`](e2e/README.md))
+- **Architecture:** a one-page [overview with diagrams](docs/architecture/overview.md)
 - **Runs as a Windows Service:** the agent starts on boot and reconnects on its own if the backend drops
 
 ## Dashboard
