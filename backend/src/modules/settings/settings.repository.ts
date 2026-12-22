@@ -27,6 +27,14 @@ export const settingsRepository = {
     });
   },
 
+  setEmailAlerts(orgId: string, enabled: boolean) {
+    return prisma.organizationSettings.upsert({
+      where: { orgId },
+      create: { orgId, emailAlerts: enabled },
+      update: { emailAlerts: enabled },
+    });
+  },
+
   async clearWebhookUrl(orgId: string) {
     await prisma.organizationSettings.updateMany({ where: { orgId }, data: { webhookUrl: null } });
   },

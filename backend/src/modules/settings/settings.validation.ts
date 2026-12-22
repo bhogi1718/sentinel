@@ -7,6 +7,9 @@ export const connectTelegramSchema = z.object({
   }),
 });
 
+export const emailAlertsSchema = z.object({ body: z.object({ enabled: z.boolean() }) });
+export type EmailAlertsInput = z.infer<typeof emailAlertsSchema>["body"];
+
 export const connectWebhookSchema = z.object({
   body: z.object({
     url: z.string().trim().url("Enter the webhook address, starting with https://").max(2000),
