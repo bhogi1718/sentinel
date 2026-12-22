@@ -65,9 +65,9 @@ What's left to build, in order. Each module gets its architecture agreed first, 
 
 Runs code remotely, so it needs module 1 first.
 
-- [ ] Saved PowerShell scripts with captured output
+- [x] Saved PowerShell scripts with captured output ([how it works](architecture/scripts.md))
 - [ ] Schedules
-- [ ] A separate permission, and a full audit trail
+- [x] A separate permission, and a full audit trail (Owner-only, two-factor required, laptop opt-in)
 
 ## Product and quality
 

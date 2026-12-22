@@ -15,6 +15,9 @@ export type AuditAction =
   | "DEVICE_ADDED"
   | "SERVICE_CONTROLLED"
   | "AGENT_UPDATED"
+  | "SCRIPT_SAVED"
+  | "SCRIPT_DELETED"
+  | "SCRIPT_RUN"
   | "LOST_MODE_SET"
   | "LOST_MODE_CLEARED";
 

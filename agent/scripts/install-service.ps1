@@ -35,7 +35,8 @@
 
 param(
     [string]$PairingCode,
-    [string]$ServerUrl
+    [string]$ServerUrl,
+    [switch]$AllowScripts
 )
 
 $ErrorActionPreference = "Stop"
@@ -189,6 +190,19 @@ New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 Copy-WhenUnlocked $ExePath $InstalledExePath
 Copy-WhenUnlocked $HelperExePath $InstalledHelperExePath
 Copy-Item $ConfigSource (Join-Path $InstallDir "agent.toml") -Force
+if ($AllowScripts) {
+    # Opt in to remote PowerShell scripts (run as SYSTEM). Only this switch, or
+    # editing this file by hand on the laptop, can turn it on.
+    $installedConfig = Join-Path $InstallDir "agent.toml"
+    $text = Get-Content $installedConfig -Raw
+    if ($text -match '(?m)^\s*allow_scripts\s*=') {
+        $text = [regex]::Replace($text, '(?m)^\s*allow_scripts\s*=.*$', 'allow_scripts = true')
+    } else {
+        $text = $text.TrimEnd() + "`r`nallow_scripts = true`r`n"
+    }
+    Set-Content -Path $installedConfig -Value $text -Encoding UTF8
+    Write-Host "Remote scripts are ALLOWED on this laptop (allow_scripts = true)." -ForegroundColor Yellow
+}
 Write-Host "Installed the agent, its helper and agent.toml to $InstallDir" -ForegroundColor Green
 
 Write-Host "Creating service..." -ForegroundColor Cyan

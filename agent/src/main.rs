@@ -19,6 +19,7 @@ mod service;
 mod socket_client;
 mod token_protect;
 mod update;
+mod script_runner;
 mod lost_mode;
 
 use std::path::PathBuf;

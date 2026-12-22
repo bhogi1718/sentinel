@@ -11,8 +11,9 @@ const DEVICE_CONTROL: Permission[] = [
   "settings:manage",
   "audit:view",
   "alerts:manage",
+  "scripts:view",
 ];
-const OWNER_ONLY: Permission[] = ["members:manage", "org:manage"];
+const OWNER_ONLY: Permission[] = ["members:manage", "org:manage", "scripts:manage"];
 
 describe("can", () => {
   it("lets a VIEWER read but not touch devices, private data or the organization", () => {

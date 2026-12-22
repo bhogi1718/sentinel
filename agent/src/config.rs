@@ -15,6 +15,10 @@ pub struct Config {
     /// under LocalSystem - its own USERPROFILE points at the SYSTEM
     /// profile, not the interactive user's actual home directory.
     pub browse_root: String,
+    /// Whether this laptop will run PowerShell scripts sent from the console.
+    /// Off unless the laptop's owner turns it on here; nothing remote can.
+    #[serde(default)]
+    pub allow_scripts: bool,
 }
 
 fn default_battery_low_threshold() -> u8 {
