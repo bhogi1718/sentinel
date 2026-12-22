@@ -21,8 +21,8 @@ export function BottomNav() {
   const [moreOpen, setMoreOpen] = useState(false);
 
   const items = navItemsFor(org.id, can);
-  const main = items.slice(0, MAIN_COUNT);
-  const more = items.slice(MAIN_COUNT);
+  const main = items.filter((item) => MAIN_LABELS.includes(item.label));
+  const more = items.filter((item) => !MAIN_LABELS.includes(item.label));
   const moreActive = more.some((item) => pathname.startsWith(item.to));
 
   return (
