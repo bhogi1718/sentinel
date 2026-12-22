@@ -83,6 +83,7 @@ Details: [alerts.md](alerts.md).
 | Metric history | `backend/src/modules/metrics` | [metrics-history.md](metrics-history.md) |
 | Inventory, programs | `backend/src/modules/inventory` | [inventory.md](inventory.md) |
 | Services and event log | `backend/src/modules/service`, `eventlog` | [windows-services.md](windows-services.md) |
+| Agent updates | `agent/src/update.rs`, `backend/src/modules/agentupdate` | [agent-updates.md](agent-updates.md) |
 | Audit log | `backend/src/modules/audit` | [audit-log.md](audit-log.md) |
 | Public demo | `backend/src/demo` | [demo-mode.md](demo-mode.md) |
 | End-to-end tests | `e2e/` | [e2e/README.md](../../e2e/README.md) |

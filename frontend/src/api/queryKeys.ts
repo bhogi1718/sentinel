@@ -25,6 +25,7 @@ export const queryKeys = {
   metricHistory: (deviceId: string, range: string) => ["device", deviceId, "metrics", "history", range] as const,
   eventLog: (deviceId: string, query: object) => ["device", deviceId, "event-log", query] as const,
   services: (deviceId: string) => ["device", deviceId, "services"] as const,
+  agentUpdate: (deviceId: string) => ["device", deviceId, "agent-update"] as const,
   processes: (deviceId: string) => ["device", deviceId, "processes"] as const,
   files: (deviceId: string, path: string) => ["device", deviceId, "files", path] as const,
   commands: (deviceId: string) => ["device", deviceId, "commands"] as const,

@@ -13,7 +13,8 @@ export type AuditAction =
   | "MEMBER_LEFT"
   | "DEVICE_REMOVED"
   | "DEVICE_ADDED"
-  | "SERVICE_CONTROLLED";
+  | "SERVICE_CONTROLLED"
+  | "AGENT_UPDATED";
 
 export type AuditOutcome = "SUCCESS" | "FAILURE";
 

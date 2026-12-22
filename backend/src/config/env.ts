@@ -25,6 +25,13 @@ const envSchema = z.object({
   // Key for encrypting stored secrets (see common/secretBox.ts). Optional:
   // without it a key is derived from JWT_REFRESH_SECRET. Set it before any
   // secret is stored if you want the two kept apart.
+  // Agent updates. The agent is told to install a release published on this
+  // GitHub repository ("owner/name"); the repository is private, so the
+  // backend reads it with a fine-grained token that has read-only access to
+  // Contents. Without both, the dashboard offers no updates. The signature,
+  // not this token, is what the agent trusts (see docs/architecture/agent-updates.md).
+  AGENT_RELEASE_REPO: z.string().regex(/^[\w.-]+\/[\w.-]+$/, "AGENT_RELEASE_REPO must look like owner/name").optional(),
+  AGENT_RELEASE_TOKEN: z.string().min(1).optional(),
   ENCRYPTION_KEY: z.string().min(32, "ENCRYPTION_KEY must be at least 32 characters").optional(),
 
   // Email through Resend (https://resend.com), for password reset and, later,

@@ -6,6 +6,7 @@ import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { generalRateLimiter } from "./middleware/rateLimiter";
 import { authRouter } from "./modules/auth/auth.routes";
 import { pushRouter } from "./modules/push/push.routes";
+import { agentUpdateDownloadRouter } from "./modules/agentupdate/agentupdate.routes";
 import { agentPairingRouter } from "./modules/pairing/pairing.routes";
 import { demoRouter } from "./modules/demo/demo.routes";
 import { publicInvitationRouter } from "./modules/invitation/invitation.routes";
@@ -57,6 +58,7 @@ export function createApp(): Application {
   app.use("/api/demo", demoRouter);
   app.use("/api/invites", publicInvitationRouter);
   app.use("/api/agent", agentPairingRouter);
+  app.use("/api/agent-updates", agentUpdateDownloadRouter);
   // Every device, event and settings route lives under /api/orgs/:orgId.
   app.use("/api/orgs", organizationRouter);
 

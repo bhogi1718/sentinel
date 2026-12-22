@@ -24,10 +24,25 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: agent
+      # The public half of the update-signing key is compiled in: an agent
+      # built without it refuses every update. See docs/architecture/agent-updates.md.
       - run: cargo build --release
+        env:
+          SENTINEL_UPDATE_PUBKEY: ${{ vars.AGENT_UPDATE_PUBKEY }}
       - name: Pack the zip and its checksum
         shell: pwsh
         run: ./scripts/package-release.ps1 -Version "${{ github.ref_name }}" -OutDir dist
+      - name: Sign the update files
+        id: sign
+        shell: pwsh
+        env:
+          AGENT_UPDATE_SIGNING_KEY: ${{ secrets.AGENT_UPDATE_SIGNING_KEY }}
+        run: |
+          if (-not $env:AGENT_UPDATE_SIGNING_KEY) {
+            Write-Host "No AGENT_UPDATE_SIGNING_KEY secret: publishing without a signed update manifest, so agents cannot self-update to this release."
+            exit 0
+          }
+          node scripts/sign-update.mjs "${{ github.ref_name }}" target/release dist
       - uses: actions/upload-artifact@v4
         with:
           name: sentinel-agent
