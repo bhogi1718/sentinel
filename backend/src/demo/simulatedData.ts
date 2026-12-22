@@ -216,3 +216,71 @@ export function renderScreen(time: Date = new Date(), scale = 1): Buffer {
     return rgb;
   });
 }
+
+// --- services, event log and inventory (made-up, but shaped like the real agent's reports) ---
+
+export interface SimulatedService {
+  name: string;
+  displayName: string;
+  state: "Running" | "Stopped";
+  startType: "Automatic" | "Manual" | "Disabled";
+}
+
+export const SERVICES: SimulatedService[] = [
+  { name: "Spooler", displayName: "Print Spooler", state: "Running", startType: "Automatic" },
+  { name: "wuauserv", displayName: "Windows Update", state: "Stopped", startType: "Manual" },
+  { name: "Dnscache", displayName: "DNS Client", state: "Running", startType: "Automatic" },
+  { name: "BITS", displayName: "Background Intelligent Transfer Service", state: "Stopped", startType: "Manual" },
+  { name: "WinDefend", displayName: "Microsoft Defender Antivirus Service", state: "Running", startType: "Automatic" },
+  { name: "Schedule", displayName: "Task Scheduler", state: "Running", startType: "Automatic" },
+  { name: "W32Time", displayName: "Windows Time", state: "Running", startType: "Manual" },
+  { name: "SentinelAgent", displayName: "Sentinel Agent", state: "Running", startType: "Automatic" },
+];
+
+export interface SimulatedEvent {
+  time: string;
+  level: "Error" | "Warning" | "Information";
+  provider: string;
+  id: number;
+  message: string;
+}
+
+const EVENT_TEMPLATES: Omit<SimulatedEvent, "time">[] = [
+  { level: "Error", provider: "Service Control Manager", id: 7034, message: "The Print Spooler service terminated unexpectedly. It has done this 1 time(s)." },
+  { level: "Warning", provider: "Microsoft-Windows-DNS-Client", id: 1014, message: "Name resolution for the name example.test timed out after none of the configured DNS servers responded." },
+  { level: "Information", provider: "Microsoft-Windows-Kernel-General", id: 12, message: "The operating system started at system time." },
+  { level: "Error", provider: "Application Error", id: 1000, message: "Faulting application name: demo-app.exe, version: 1.0.0.0, faulting module name: ntdll.dll." },
+  { level: "Warning", provider: "Microsoft-Windows-Time-Service", id: 134, message: "NtpClient was unable to set a manual peer to use as a time source." },
+  { level: "Information", provider: "Microsoft-Windows-WindowsUpdateClient", id: 19, message: "Installation Successful: Windows successfully installed the following update." },
+];
+
+/// Events for the requested filters, newest first, spread over the range.
+export function eventLog(level: string, hours: number, limit: number, now = new Date()): SimulatedEvent[] {
+  const wanted = level === "all" ? null : level === "error" ? "Error" : level === "warning" ? "Warning" : "Information";
+  const matching = EVENT_TEMPLATES.filter((e) => wanted === null || e.level === wanted);
+  if (matching.length === 0) return [];
+  const count = Math.min(limit, 12);
+  return Array.from({ length: count }, (_, i) => ({
+    ...matching[i % matching.length],
+    time: new Date(now.getTime() - ((i + 1) * hours * 3_600_000) / (count + 1)).toISOString(),
+  }));
+}
+
+export const INVENTORY = {
+  manufacturer: "Demo Systems",
+  model: "Demo Laptop 14",
+  serialNumber: "DEMO-0001",
+  cpuName: "Demo Core i7 (simulated)",
+  cpuCores: 8,
+  memoryBytes: 16 * 1024 ** 3,
+  osName: "Microsoft Windows 11 Pro",
+  osVersion: "10.0.26100",
+  osBuild: "26100",
+  disks: [{ model: "Demo NVMe SSD", sizeBytes: 512 * 1024 ** 3 }],
+  programs: [
+    { name: "Google Chrome", version: "131.0", publisher: "Google LLC" },
+    { name: "Visual Studio Code", version: "1.96", publisher: "Microsoft Corporation" },
+    { name: "7-Zip", version: "24.08", publisher: "Igor Pavlov" },
+    { name: "Sentinel Agent", version: "0.4.0", publisher: "Sentinel" },
+  ],
+};
