@@ -1,0 +1,10 @@
+{
+  "name": "Sentinel",
+  "short_name": "Sentinel",
+  "description": "Monitor and control your team's Windows laptops.",
+  "start_url": "/app",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

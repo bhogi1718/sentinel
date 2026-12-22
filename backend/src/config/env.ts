@@ -32,6 +32,13 @@ const envSchema = z.object({
   // an address on a domain verified at Resend, e.g. "Sentinel <noreply@example.com>".
   RESEND_API_KEY: z.string().min(1).optional(),
   EMAIL_FROM: z.string().min(3).optional(),
+  // Web Push (alerts on a phone or browser). Generate a pair with
+  // `npx web-push generate-vapid-keys`. Optional: without both, push is off.
+  // VAPID_SUBJECT is a mailto: or https: contact for the push services.
+  VAPID_PUBLIC_KEY: z.string().min(20).optional(),
+  VAPID_PRIVATE_KEY: z.string().min(20).optional(),
+  VAPID_SUBJECT: z.string().min(8).optional(),
+
   // Where the console lives, for links in emails. Defaults to the first CORS origin.
   APP_URL: z.string().url().optional(),
 
