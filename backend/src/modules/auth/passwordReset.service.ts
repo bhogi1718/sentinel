@@ -60,6 +60,8 @@ export const passwordResetService = {
 
     await authRepository.updatePasswordHash(record.userId, await bcrypt.hash(newPassword, BCRYPT_COST));
     await authRepository.clearFailedLogins(record.userId);
+    // They opened a link sent to this address, so it is theirs.
+    await authRepository.markEmailVerified(record.userId, now);
     await authRepository.revokeAllRefreshTokensForUser(record.userId);
     await authRepository.deleteResetTokensForUser(record.userId);
     disconnectDashboardSockets(record.userId);

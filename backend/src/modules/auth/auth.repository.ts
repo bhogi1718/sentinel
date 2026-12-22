@@ -137,6 +137,43 @@ export const authRepository = {
     return count;
   },
 
+  async latestVerificationRequestAt(userId: string): Promise<Date | null> {
+    const latest = await prisma.emailVerificationToken.findFirst({ where: { userId }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
+    return latest?.createdAt ?? null;
+  },
+
+  /// The user's one live link: any earlier ones are removed with the new one stored.
+  async replaceVerificationToken(userId: string, tokenHash: string, expiresAt: Date): Promise<void> {
+    await prisma.$transaction([
+      prisma.emailVerificationToken.deleteMany({ where: { userId } }),
+      prisma.emailVerificationToken.create({ data: { userId, tokenHash, expiresAt } }),
+    ]);
+  },
+
+  findVerificationToken(tokenHash: string) {
+    return prisma.emailVerificationToken.findUnique({ where: { tokenHash } });
+  },
+
+  /// True for exactly one caller per link.
+  async spendVerificationToken(id: string, at: Date): Promise<boolean> {
+    const { count } = await prisma.emailVerificationToken.updateMany({ where: { id, usedAt: null }, data: { usedAt: at } });
+    return count === 1;
+  },
+
+  async deleteVerificationTokensForUser(userId: string): Promise<void> {
+    await prisma.emailVerificationToken.deleteMany({ where: { userId } });
+  },
+
+  async deleteExpiredVerificationTokens(cutoff: Date): Promise<number> {
+    const { count } = await prisma.emailVerificationToken.deleteMany({ where: { expiresAt: { lt: cutoff } } });
+    return count;
+  },
+
+  /// Keeps an earlier confirmation's time if there is one.
+  async markEmailVerified(userId: string, at: Date): Promise<void> {
+    await prisma.user.updateMany({ where: { id: userId, emailVerifiedAt: null }, data: { emailVerifiedAt: at } });
+  },
+
   updatePasswordHash(id: string, passwordHash: string) {
     return prisma.user.update({
       where: { id },

@@ -11,6 +11,7 @@ import { invitationService } from "../invitation/invitation.service";
 import { organizationSlug } from "../organization/organization.slug";
 import { authRepository } from "./auth.repository";
 import { AuthenticatedUser, AuthTokens, JwtAccessPayload, JwtRefreshPayload, TwoFactorChallenge } from "./auth.types";
+import { emailVerificationService } from "./emailVerification.service";
 import { twoFactorService } from "./twoFactor.service";
 import { SignupInput } from "./auth.validation";
 
@@ -135,6 +136,7 @@ export const authService = {
       throw err;
     }
 
+    emailVerificationService.sendAfterSignup(user.id);
     return authService.issueSession(user);
   },
 

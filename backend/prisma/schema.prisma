@@ -25,18 +25,22 @@ model User {
   totpSecret       String?
   totpEnabledAt    DateTime?
   lastTotpStep     Int?
+  /// Set when the person opened the link emailed to them (or reset their
+  /// password by one). Null does not block sign-in; see emailVerification.service.ts.
+  emailVerifiedAt  DateTime?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
   refreshTokens      RefreshToken[]
   recoveryCodes      RecoveryCode[]
   passwordResets     PasswordResetToken[]
+  emailVerifications EmailVerificationToken[]
   acknowledgedAlerts Alert[]
   memberships        Membership[]
   requestedCommands  Command[]
   auditEvents        AuditEvent[]
-  sentInvitations    Invitation[]         @relation("InvitationCreator")
-  pairingCodes       PairingCode[]        @relation("PairingCodeCreator")
+  sentInvitations    Invitation[]             @relation("InvitationCreator")
+  pairingCodes       PairingCode[]            @relation("PairingCodeCreator")
 
   @@map("users")
 }
@@ -54,6 +58,20 @@ model PasswordResetToken {
 
   @@index([userId])
   @@map("password_reset_tokens")
+}
+
+/// The link emailed to confirm an address. Stored hashed, single use.
+model EmailVerificationToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@map("email_verification_tokens")
 }
 
 /// One-time codes for signing in when the authenticator app is lost.

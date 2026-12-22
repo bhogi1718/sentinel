@@ -39,6 +39,7 @@ export async function pruneMetricSamples(now = new Date()): Promise<number> {
 
 async function pruneEverything(): Promise<void> {
   await authRepository.deleteExpiredResetTokens(new Date(Date.now() - 86_400_000));
+  await authRepository.deleteExpiredVerificationTokens(new Date(Date.now() - 86_400_000));
 
   const samples = await pruneMetricSamples();
   if (samples > 0) logger.info(`Removed ${samples} metric readings older than ${METRIC_RETENTION_DAYS} days`);

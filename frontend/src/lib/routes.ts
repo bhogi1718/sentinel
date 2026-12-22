@@ -9,6 +9,7 @@ export const routes = {
   signup: "/signup",
   forgotPassword: "/forgot-password",
   resetPassword: "/reset-password",
+  verifyEmail: "/verify-email",
   /// Where an invite link points.
   invite: (token: string) => `/invite/${token}`,
   /// The console's entry: sends a signed-in user to their organization.

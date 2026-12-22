@@ -35,9 +35,12 @@ let fetchMock: ReturnType<typeof vi.fn>;
 
 beforeEach(async () => {
   await database.reset();
-  await request(app).post("/api/auth/signup").send({ name: "Lena", email: EMAIL, password: OLD_PASSWORD, organizationName: "Lena Co" });
   fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
   vi.stubGlobal("fetch", fetchMock);
+  await request(app).post("/api/auth/signup").send({ name: "Lena", email: EMAIL, password: OLD_PASSWORD, organizationName: "Lena Co" });
+  // Sign-up sends its own confirmation email; these tests are about resets.
+  await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
+  fetchMock.mockClear();
 });
 
 afterEach(() => {

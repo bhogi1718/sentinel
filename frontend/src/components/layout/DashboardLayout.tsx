@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Outlet, useLocation } from "react-router-dom";
 import { Icon } from "@/components/ui/Icon";
 import { useCurrentOrg } from "@/features/org/useOrg";
+import { VerifyEmailBanner } from "./VerifyEmailBanner";
 import { BottomNav } from "./BottomNav";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
@@ -21,6 +22,7 @@ export function DashboardLayout() {
             You're exploring a demo. Every device, event and reading here is simulated.
           </div>
         )}
+        <VerifyEmailBanner />
         <main className="flex-1 overflow-y-auto px-margin-mobile py-md pb-24 md:px-margin-desktop md:pb-md">
           <AnimatePresence mode="wait">
             <motion.div
