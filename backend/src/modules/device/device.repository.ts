@@ -9,6 +9,9 @@ const orgDeviceSelect = {
   isOnline: true,
   lastSeenAt: true,
   agentVersion: true,
+  lostAt: true,
+  lostMessage: true,
+  lostContact: true,
   createdAt: true,
 } as const;
 

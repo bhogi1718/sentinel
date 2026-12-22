@@ -13,5 +13,8 @@ export interface OrgDevice {
   isOnline: boolean;
   lastSeenAt: Date | null;
   agentVersion: string | null;
+  lostAt: Date | null;
+  lostMessage: string | null;
+  lostContact: string | null;
   createdAt: Date;
 }

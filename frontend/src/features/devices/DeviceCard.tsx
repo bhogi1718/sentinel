@@ -25,6 +25,7 @@ export function DeviceCard({ device }: { device: Device }) {
           </span>
           <div className="flex flex-wrap items-center gap-x-sm gap-y-xs">
             <StatusPill tone={device.isOnline ? "success" : "default"} pulse={device.isOnline} label={device.isOnline ? "Online" : "Offline"} />
+            {device.lostAt && <StatusPill tone="danger" label="Missing" />}
             {!device.isOnline && (
               <span className="font-mono text-[10px] uppercase tracking-wider text-on-surface-variant">
                 Seen {formatRelativeTime(device.lastSeenAt)}

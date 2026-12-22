@@ -9,6 +9,7 @@ import { Button, Card, StateBlock, StatusPill } from "@/components/ui/kit";
 import { DeviceContext } from "@/features/devices/DeviceContext";
 import { useDevice } from "@/features/devices/useDevices";
 import { AgentUpdate } from "./AgentUpdate";
+import { LostModeBanner } from "./LostModeBanner";
 import { useCurrentOrg } from "@/features/org/useOrg";
 import { routes } from "@/lib/routes";
 import { formatRelativeTime } from "@/lib/time";
@@ -107,6 +108,8 @@ export function DeviceLayout() {
               All devices
             </Button>
           </div>
+
+          <LostModeBanner />
 
           {tabs.length > 1 && (
             <nav className="-mb-xs flex gap-xs overflow-x-auto" aria-label="Device sections">

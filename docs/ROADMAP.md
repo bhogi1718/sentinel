@@ -57,9 +57,9 @@ What's left to build, in order. Each module gets its architecture agreed first, 
 
 ### 7. Lost mode
 
-- [ ] Mark a laptop missing: lock it and show a message with contact details
-- [ ] Record its location while it is missing, and only then
-- [ ] Alert when a missing laptop comes online
+- [x] Mark a laptop missing: lock it and show a message with contact details ([how it works](architecture/lost-mode.md))
+- [ ] Record its location while it is missing, and only then (deliberately not built: needs its own opt-in design)
+- [x] Alert when a missing laptop comes online
 
 ### 8. Saved scripts and schedules
 

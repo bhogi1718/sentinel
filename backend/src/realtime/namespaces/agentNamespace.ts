@@ -15,6 +15,7 @@ import { inventoryService } from "../../modules/inventory/inventory.service";
 import { inventoryReportSchema } from "../../modules/inventory/inventory.validation";
 import { metricsService } from "../../modules/metrics/metrics.service";
 import { metricsResponseSchema } from "../../modules/metrics/metrics.validation";
+import { lostModeService } from "../../modules/lostmode/lostmode.service";
 import { agentUpdateService } from "../../modules/agentupdate/agentupdate.service";
 import { updateResponseSchema } from "../../modules/agentupdate/agentupdate.validation";
 import { winServiceService } from "../../modules/winservice/winservice.service";
@@ -89,6 +90,7 @@ export function registerAgentNamespace(io: SocketIOServer): void {
       logger.error(`Failed to mark device ${device.id} online`, { error: err instanceof Error ? err.message : err });
     });
     broadcastDeviceStatus(device.orgId, device.id, true);
+    void lostModeService.onAgentConnected(device.id);
 
     socket.on("event:report", (payload: unknown, ack: (response: { success: boolean; error?: string }) => void) => {
       const parsed = reportEventSchema.safeParse(payload);

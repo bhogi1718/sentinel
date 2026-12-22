@@ -46,6 +46,8 @@ Request bodies are validated with Zod and refused with `400` if they do not matc
 | `GET /devices/:id/processes` | `processes:view` | Running processes |
 | `GET /devices/:id/services` | `processes:view` | Windows services |
 | `POST /devices/:id/services/:name/:action` | `services:manage` | Start, stop or restart a service (audited) |
+| `PUT /devices/:id/lost-mode` | `devices:manage` | Mark the laptop missing: lock it and show a message (audited) |
+| `DELETE /devices/:id/lost-mode` | `devices:manage` | Mark it found (audited) |
 | `GET /devices/:id/agent-update` | `devices:view` | Is a newer signed agent release available |
 | `POST /devices/:id/agent-update` | `devices:manage` | Tell the agent to install it (audited; the agent verifies the signature) |
 | `GET /devices/:id/event-log?log=&level=&hours=&limit=` | `processes:view` | Read-only Windows event log (System or Application) |

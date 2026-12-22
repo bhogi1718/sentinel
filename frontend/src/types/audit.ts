@@ -14,7 +14,9 @@ export type AuditAction =
   | "DEVICE_REMOVED"
   | "DEVICE_ADDED"
   | "SERVICE_CONTROLLED"
-  | "AGENT_UPDATED";
+  | "AGENT_UPDATED"
+  | "LOST_MODE_SET"
+  | "LOST_MODE_CLEARED";
 
 export type AuditOutcome = "SUCCESS" | "FAILURE";
 
