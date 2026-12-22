@@ -146,6 +146,7 @@ impl SocketClient {
                 "token": self.device_token,
                 "capabilities": ["video"],
                 "version": env!("CARGO_PKG_VERSION"),
+                "canUpdate": crate::update::embedded_public_key().is_some(),
             });
             let (disconnect_tx, disconnect_rx) = oneshot::channel::<()>();
             let disconnect_tx = std::sync::Arc::new(std::sync::Mutex::new(Some(disconnect_tx)));
@@ -198,6 +199,17 @@ impl SocketClient {
                         let force_reconnect = force_reconnect.clone();
                         Box::pin(async move {
                             tokio::spawn(handle_command(payload, client, force_reconnect));
+                        })
+                    }
+                })
+                .on("update:request", {
+                    let force_reconnect = force_reconnect.clone();
+                    let server_url = self.server_url.clone();
+                    move |payload, client| {
+                        let force_reconnect = force_reconnect.clone();
+                        let server_url = server_url.clone();
+                        Box::pin(async move {
+                            tokio::spawn(handle_update_request(payload, client, force_reconnect, server_url));
                         })
                     }
                 })
@@ -566,6 +578,28 @@ fn parse_request<T: serde::de::DeserializeOwned>(payload: Payload, what: &str) -
             error!("Failed to parse {what} payload: {e}");
             None
         }
+    }
+}
+
+/// update:request -> update:response. The response only says whether the
+/// update was verified and handed to the swap script; the service restarts
+/// moments later and reconnects reporting the new version.
+async fn handle_update_request(payload: Payload, client: Client, force_reconnect: Arc<Notify>, server_url: String) {
+    let Some(request) = parse_request::<crate::update::UpdateRequest>(payload, "update:request") else {
+        return;
+    };
+
+    let response = match crate::update::apply(&request, &server_url).await {
+        Ok(version) => serde_json::json!({ "requestId": request.request_id, "success": true, "version": version }),
+        Err(error) => {
+            error!("Update refused or failed: {error}");
+            serde_json::json!({ "requestId": request.request_id, "success": false, "error": error })
+        }
+    };
+
+    if let Err(e) = client.emit("update:response", response).await {
+        error!("Failed to send update:response: {e}");
+        force_reconnect.notify_one();
     }
 }
 

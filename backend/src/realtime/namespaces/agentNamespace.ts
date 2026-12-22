@@ -15,6 +15,8 @@ import { inventoryService } from "../../modules/inventory/inventory.service";
 import { inventoryReportSchema } from "../../modules/inventory/inventory.validation";
 import { metricsService } from "../../modules/metrics/metrics.service";
 import { metricsResponseSchema } from "../../modules/metrics/metrics.validation";
+import { agentUpdateService } from "../../modules/agentupdate/agentupdate.service";
+import { updateResponseSchema } from "../../modules/agentupdate/agentupdate.validation";
 import { winServiceService } from "../../modules/winservice/winservice.service";
 import { serviceControlResponseSchema, servicesListResponseSchema } from "../../modules/winservice/winservice.validation";
 import { processService } from "../../modules/process/process.service";
@@ -156,6 +158,15 @@ export function registerAgentNamespace(io: SocketIOServer): void {
         return;
       }
       eventLogService.resolve(device.id, parsed.data);
+    });
+
+    socket.on("update:response", (payload: unknown) => {
+      const parsed = updateResponseSchema.safeParse(payload);
+      if (!parsed.success) {
+        logger.error(`Received malformed update:response from device ${device.id}`);
+        return;
+      }
+      agentUpdateService.resolve(device.id, parsed.data);
     });
 
     socket.on("services:list:response", (payload: unknown) => {

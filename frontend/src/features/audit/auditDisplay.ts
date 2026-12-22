@@ -22,6 +22,7 @@ export const auditActionDisplay: Record<AuditAction, { label: string; icon: Icon
   DEVICE_REMOVED: { label: "Removed a device", icon: "delete" },
   DEVICE_ADDED: { label: "Added a device", icon: "add" },
   SERVICE_CONTROLLED: { label: "Changed a Windows service", icon: "settings" },
+  AGENT_UPDATED: { label: "Updated the agent", icon: "download" },
 };
 
 const ROLE_LABEL: Record<string, string> = { OWNER: "Owner", ADMIN: "Admin", VIEWER: "Viewer" };

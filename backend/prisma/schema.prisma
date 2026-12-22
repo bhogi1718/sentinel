@@ -494,6 +494,7 @@ enum AuditAction {
   DEVICE_REMOVED
   DEVICE_ADDED
   SERVICE_CONTROLLED
+  AGENT_UPDATED
 }
 
 enum AuditOutcome {

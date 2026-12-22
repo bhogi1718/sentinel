@@ -8,6 +8,7 @@ import { InlineErrorBanner } from "@/components/ui/InlineErrorBanner";
 import { Button, Card, StateBlock, StatusPill } from "@/components/ui/kit";
 import { DeviceContext } from "@/features/devices/DeviceContext";
 import { useDevice } from "@/features/devices/useDevices";
+import { AgentUpdate } from "./AgentUpdate";
 import { useCurrentOrg } from "@/features/org/useOrg";
 import { routes } from "@/lib/routes";
 import { formatRelativeTime } from "@/lib/time";
@@ -93,6 +94,7 @@ export function DeviceLayout() {
                       Agent v{value.device.agentVersion}
                     </span>
                   )}
+                  <AgentUpdate />
                   {!value.device.isOnline && (
                     <span className="font-mono text-[10px] uppercase tracking-wider text-on-surface-variant">
                       Last seen {formatRelativeTime(value.device.lastSeenAt)}

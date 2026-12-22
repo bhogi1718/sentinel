@@ -41,9 +41,9 @@ What's left to build, in order. Each module gets its architecture agreed first, 
 
 - [x] Build the agent in CI and publish it on GitHub Releases with checksums (push an `agent-v*` tag)
 - [x] Installer that needs no Rust or C++ tools (`install-service.ps1` from the release zip)
-- [ ] Code signing, when the project qualifies
+- [ ] Windows code signing (Authenticode), when the project qualifies. Update signing is done; this is about SmartScreen
 - [x] Agent version shown in the dashboard
-- [ ] Agent updates
+- [x] Agent updates: signed, started from the dashboard ([how it works](architecture/agent-updates.md))
 
 ### 5. Hardware and software inventory
 

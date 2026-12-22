@@ -16,6 +16,7 @@ import { metricsHistorySchema } from "../metrics/metrics.validation";
 import { processController } from "../process/process.controller";
 import { eventLogController } from "../eventlog/eventlog.controller";
 import { eventLogQuerySchema } from "../eventlog/eventlog.validation";
+import { agentUpdateController } from "../agentupdate/agentupdate.controller";
 import { winServiceController } from "../winservice/winservice.controller";
 import { serviceControlSchema } from "../winservice/winservice.validation";
 import { screenshotController } from "../screenshot/screenshot.controller";
@@ -57,6 +58,13 @@ deviceScopedRouter.get(
   requirePermission("processes:view"),
   validateRequest(eventLogQuerySchema),
   asyncHandler(eventLogController.list),
+);
+deviceScopedRouter.get("/agent-update", requirePermission("devices:view"), asyncHandler(agentUpdateController.status));
+deviceScopedRouter.post(
+  "/agent-update",
+  requirePermission("devices:manage"),
+  commandRateLimiter,
+  asyncHandler(agentUpdateController.update),
 );
 deviceScopedRouter.get("/services", requirePermission("processes:view"), asyncHandler(winServiceController.list));
 deviceScopedRouter.post(
