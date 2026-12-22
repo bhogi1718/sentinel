@@ -14,6 +14,7 @@ use crate::live_video::{self, VideoLease, VideoOffer, VideoStop};
 use crate::metrics::{self, MetricsRequest};
 use crate::processes::{self, ProcessListRequest};
 use crate::screenshot::{self, ScreenshotRequest};
+use crate::win_eventlog::{self, EventLogRequest};
 use crate::win_services::{self, ServiceControlRequest, ServicesListRequest};
 
 const RECONNECT_DELAY: Duration = Duration::from_secs(5);
@@ -215,6 +216,15 @@ impl SocketClient {
                         let force_reconnect = force_reconnect.clone();
                         Box::pin(async move {
                             tokio::spawn(handle_service_control_request(payload, client, force_reconnect));
+                        })
+                    }
+                })
+                .on("eventlog:request", {
+                    let force_reconnect = force_reconnect.clone();
+                    move |payload, client| {
+                        let force_reconnect = force_reconnect.clone();
+                        Box::pin(async move {
+                            tokio::spawn(handle_eventlog_request(payload, client, force_reconnect));
                         })
                     }
                 })
@@ -593,6 +603,24 @@ async fn handle_service_control_request(payload: Payload, client: Client, force_
 
     if let Err(e) = client.emit("services:control:response", response).await {
         error!("Failed to send services:control:response: {e}");
+        force_reconnect.notify_one();
+    }
+}
+
+/// eventlog:request -> eventlog:response. Read-only; a failure is answered
+/// with an error so the console does not wait.
+async fn handle_eventlog_request(payload: Payload, client: Client, force_reconnect: Arc<Notify>) {
+    let Some(request) = parse_request::<EventLogRequest>(payload, "eventlog:request") else {
+        return;
+    };
+
+    let response = match win_eventlog::read(&request).await {
+        Ok(events) => serde_json::json!({ "requestId": request.request_id, "events": events }),
+        Err(error) => serde_json::json!({ "requestId": request.request_id, "error": error }),
+    };
+
+    if let Err(e) = client.emit("eventlog:response", response).await {
+        error!("Failed to send eventlog:response: {e}");
         force_reconnect.notify_one();
     }
 }

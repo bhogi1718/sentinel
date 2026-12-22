@@ -18,6 +18,7 @@ export const routes = {
   dashboard: (orgId: string) => `/o/${orgId}`,
   devices: (orgId: string) => `/o/${orgId}/devices`,
   device: (orgId: string, deviceId: string) => `/o/${orgId}/devices/${deviceId}`,
+  deviceEventLog: (orgId: string, deviceId: string) => `/o/${orgId}/devices/${deviceId}/event-log`,
   deviceServices: (orgId: string, deviceId: string) => `/o/${orgId}/devices/${deviceId}/services`,
   deviceProcesses: (orgId: string, deviceId: string) => `/o/${orgId}/devices/${deviceId}/processes`,
   deviceFiles: (orgId: string, deviceId: string) => `/o/${orgId}/devices/${deviceId}/files`,

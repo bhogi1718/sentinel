@@ -14,3 +14,14 @@ Same request-and-reply pattern as processes and metrics. `GET /api/orgs/:orgId/d
 - **The agent will not stop or restart its own service** (`SentinelAgent`): that would cut the connection the request came in on with nobody able to start it again.
 - A stop that has running dependent services fails with Windows' message rather than forcing them down (`-Force` is not used).
 - Only the agent of the asked device can answer a request.
+
+# Event log
+
+A device's page has an Events tab: the Windows event log, read-only. Pick the log (System or Application), the level (errors, warnings, information or all) and a time range (1 hour, 24 hours, 7 days), then press Load. Newest first, up to 200 events, with a text filter on what came back. Needs agent 0.4.0 or newer.
+
+`GET /api/orgs/:orgId/devices/:deviceId/event-log?log=&level=&hours=&limit=` makes the backend send `eventlog:request`; the agent runs `Get-WinEvent` with a filter and replies with `eventlog:response`.
+
+- **Permission:** `processes:view`, like processes and the service list. Nothing is changed on the laptop, so nothing is audited.
+- **Nothing a user types reaches PowerShell:** log and level are fixed choices, hours and limit are numbers clamped on both the backend and the agent (at most 7 days, 200 events). The text filter runs in the browser.
+- **The Security log is not offered.** It holds sign-in records that don't belong in a remote console.
+- Messages are cut to 600 characters and flattened to one line. Event text can name users, paths and programs, which is why it is only read when someone asks.

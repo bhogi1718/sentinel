@@ -61,6 +61,11 @@ const ProcessesPage = lazy(() =>
     default: m.ProcessesPage,
   })),
 );
+const EventLogPage = lazy(() =>
+  import("@/features/eventlog/EventLogPage").then((m) => ({
+    default: m.EventLogPage,
+  })),
+);
 const ServicesPage = lazy(() =>
   import("@/features/services/ServicesPage").then((m) => ({
     default: m.ServicesPage,
@@ -129,6 +134,14 @@ export function App() {
                   element={
                     <RequirePermission permission="processes:view">
                       <ProcessesPage />
+                    </RequirePermission>
+                  }
+                />
+                <Route
+                  path="event-log"
+                  element={
+                    <RequirePermission permission="processes:view">
+                      <EventLogPage />
                     </RequirePermission>
                   }
                 />

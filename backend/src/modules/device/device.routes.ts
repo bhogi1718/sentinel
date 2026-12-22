@@ -14,6 +14,8 @@ import { inventoryController } from "../inventory/inventory.controller";
 import { metricsController } from "../metrics/metrics.controller";
 import { metricsHistorySchema } from "../metrics/metrics.validation";
 import { processController } from "../process/process.controller";
+import { eventLogController } from "../eventlog/eventlog.controller";
+import { eventLogQuerySchema } from "../eventlog/eventlog.validation";
 import { winServiceController } from "../winservice/winservice.controller";
 import { serviceControlSchema } from "../winservice/winservice.validation";
 import { screenshotController } from "../screenshot/screenshot.controller";
@@ -50,6 +52,12 @@ deviceScopedRouter.post(
   asyncHandler(commandController.create),
 );
 deviceScopedRouter.get("/processes", requirePermission("processes:view"), asyncHandler(processController.list));
+deviceScopedRouter.get(
+  "/event-log",
+  requirePermission("processes:view"),
+  validateRequest(eventLogQuerySchema),
+  asyncHandler(eventLogController.list),
+);
 deviceScopedRouter.get("/services", requirePermission("processes:view"), asyncHandler(winServiceController.list));
 deviceScopedRouter.post(
   "/services/:name/:action",
