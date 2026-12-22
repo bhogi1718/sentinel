@@ -1,3 +1,4 @@
+import { param } from "../../common/params";
 import { Request, Response, Router } from "express";
 import { sendSuccess } from "../../common/ApiResponse";
 import { asyncHandler } from "../../common/asyncHandler";
@@ -30,7 +31,7 @@ pairingRouter.delete(
   "/:pairingCodeId",
   validateRequest(pairingCodeIdSchema),
   asyncHandler(async (req: Request, res: Response) => {
-    await pairingService.cancel(getOrg(req).id, req.params.pairingCodeId);
+    await pairingService.cancel(getOrg(req).id, param(req, "pairingCodeId"));
     sendSuccess(res, { cancelled: true });
   }),
 );

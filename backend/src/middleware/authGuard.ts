@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import { ApiError } from "../common/ApiError";
+import { setQuery } from "./validateRequest";
 import { authService } from "../modules/auth/auth.service";
 import { downloadTickets } from "../modules/file/downloadTicket";
 
@@ -42,6 +43,6 @@ export function downloadTicketGuard(req: Request, _res: Response, next: NextFunc
 
   req.user = { id: ticket.userId, email: ticket.email };
   // The file is whatever the ticket was issued for, not what the URL says.
-  req.query.path = ticket.path;
+  setQuery(req, { ...req.query, path: ticket.path });
   next();
 }

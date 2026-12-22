@@ -1,4 +1,4 @@
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import { ApiError } from "../common/ApiError";
 import { env } from "../config/env";
 
