@@ -77,7 +77,7 @@ Runs code remotely, so it needs module 1 first.
 - [ ] Playwright end-to-end tests
 - [x] Readiness endpoint that checks the database, separate from `/health` (`/ready`)
 - [ ] Shared state (Redis or similar) so more than one backend instance can run
-- [ ] Docs: demo GIF, diagrams, threat model, API reference
+- [ ] Docs: demo GIF and diagrams (threat model and API reference are written)
 
 ## Needs a decision
 
