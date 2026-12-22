@@ -39,6 +39,9 @@ export default defineConfig({
         DATABASE_URL,
         NODE_ENV: "development",
         DEMO_MODE: "true",
+        // The console reaches the API on its own origin here (Vite proxy), as it
+        // will behind a Vercel rewrite, so the real cookie mode is what gets tested.
+        REFRESH_COOKIE: "true",
         PORT: "5000",
         CORS_ORIGIN: "http://localhost:5173",
         JWT_ACCESS_SECRET: "e2e-only-access-secret-e2e-only-access-secret",

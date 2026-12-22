@@ -2,7 +2,8 @@ import { apiClient } from "./client";
 
 export interface AuthTokens {
   accessToken: string;
-  refreshToken: string;
+  /// Absent when the server keeps it in an httpOnly cookie instead.
+  refreshToken?: string;
 }
 
 /// What a correct password gets an account with two-factor on: no session
@@ -86,12 +87,13 @@ export const authApi = {
     await apiClient.post("/auth/email-verification/confirm", { token });
   },
 
-  async refresh(refreshToken: string): Promise<AuthTokens> {
+  /// Without a token the server reads its cookie.
+  async refresh(refreshToken?: string): Promise<AuthTokens> {
     const response = await apiClient.post<{ success: true; data: AuthTokens }>("/auth/refresh", { refreshToken });
     return response.data.data;
   },
 
-  async logout(refreshToken: string): Promise<void> {
+  async logout(refreshToken?: string): Promise<void> {
     await apiClient.post("/auth/logout", { refreshToken });
   },
 

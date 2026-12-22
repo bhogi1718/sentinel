@@ -58,6 +58,13 @@ const envSchema = z.object({
   // Public demo (see docs/architecture/demo-mode.md): runs a simulated
   // device inside this process and lets anyone open a demo session. Off
   // unless explicitly enabled.
+  // Keep the refresh token in an httpOnly cookie instead of the response
+  // body. Only for deployments where the browser reaches the API on the
+  // console's own origin (see common/refreshCookie.ts).
+  REFRESH_COOKIE: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
   DEMO_MODE: z
     .enum(["true", "false"])
     .default("false")

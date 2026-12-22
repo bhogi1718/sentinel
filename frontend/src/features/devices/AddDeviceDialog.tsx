@@ -8,7 +8,7 @@ import { CopyButton } from "@/components/ui/CopyButton";
 import { Dialog } from "@/components/ui/Dialog";
 import { Icon } from "@/components/ui/Icon";
 import { Button, Input } from "@/components/ui/kit";
-import { API_BASE_URL } from "@/lib/apiConfig";
+import { API_BASE_URL, SOCKET_BASE_URL } from "@/lib/apiConfig";
 import { routes } from "@/lib/routes";
 import { useSocket } from "@/realtime/useSocket";
 import { useCreatePairingCode } from "./useDevices";
@@ -19,9 +19,11 @@ interface AddDeviceDialogProps {
   onClose: () => void;
 }
 
-/// The agent connects to the same backend this dashboard talks to.
+/// The agent connects to the backend directly (it holds a WebSocket), so this
+/// is the socket origin when the console reaches the API through a rewrite
+/// on its own domain, and otherwise the API's own address.
 function agentServerUrl(): string {
-  return API_BASE_URL || window.location.origin;
+  return SOCKET_BASE_URL || API_BASE_URL || window.location.origin;
 }
 
 /// Run from the agent folder in an Administrator PowerShell: builds the

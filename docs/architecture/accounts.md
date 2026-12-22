@@ -114,10 +114,31 @@ All of these are refused in the demo organization (`members:manage` is already d
 - **Realtime cut-off.** On password change and on detected reuse, the user's open dashboard sockets are disconnected at once (`disconnectDashboardSockets`), instead of when their access token expires (up to 15 minutes later). The console then tries to refresh, fails, and returns to sign-in.
 - **Known trade-off:** two tabs of the same browser share one refresh token. If both refresh in the same instant, the second looks like reuse and that sign-in ends. It's rare (refreshes happen every 15 minutes, per tab) and fails safe, so there's no grace window for now.
 
+## Refresh token cookie
+
+With `REFRESH_COOKIE=true` the backend keeps the refresh token in a cookie named `sentinel_refresh` (httpOnly, Secure in production, SameSite=Strict, Path=/api/auth, 30 days) and leaves it out of every response body, so script running on the page, an injected one included, can never read it. The console then holds only the short-lived access token in memory and a harmless "has session" flag in storage.
+
+- **Why it needs a rewrite:** the console (vercel.app) and the API (onrender.com) are different sites, so a cookie set by the API would be a third-party cookie, which browsers block. The cookie only works when the browser sees the API on the console's own origin. Vercel can do that for free by proxying `/api` to the backend.
+- **Rotation and reuse detection are unchanged:** every refresh sets a new cookie; replaying a copied one ends the sign-in and clears the cookie.
+- **CSRF:** SameSite=Strict, plus cookie requests must carry the `X-Sentinel-Client` header, which a cross-site page cannot add without a CORS preflight the backend refuses.
+- **With the setting off** (the default) nothing changes: the token is in the body and in `localStorage`. The console copes with either, so the switch is safe to flip on the backend alone.
+
+### Turning it on (Vercel and Render)
+
+1. In `frontend/vercel.json` add, **above** the catch-all rule, a rewrite to your Render URL:
+   `{ "source": "/api/:path*", "destination": "https://YOUR-BACKEND.onrender.com/api/:path*" }`
+2. In the Vercel project's environment variables **remove** `VITE_API_BASE_URL` (so the console calls its own origin) and keep `VITE_SOCKET_URL=https://YOUR-BACKEND.onrender.com` (WebSockets cannot go through a rewrite). Redeploy the frontend.
+3. On Render set `REFRESH_COOKIE=true`. Everyone is asked to sign in once more, since existing sessions live in `localStorage`.
+4. Check in the browser's developer tools (Application, Cookies): `sentinel_refresh` is there with HttpOnly ticked, and `localStorage` has no `sentinel_refresh_token`.
+
+Order matters: if `REFRESH_COOKIE` is on while the console still calls the API cross-site, sign-in works but a page reload signs you out (the browser drops the third-party cookie). Revert by setting it to `false`.
+
+Not verified against Vercel and Render themselves: the browser end-to-end test runs the same-origin shape locally (Vite proxy), and the first deploy is the real check.
+
 ## Not in this module
 
 - **Password reset and email verification** need outbound email, which needs a domain. They'll be added if a domain is bought, and the README's "Production roadmap" will list them.
-- **Refresh token in an httpOnly cookie.** The console (vercel.app) and the API (onrender.com) are different sites. A cookie set by the API would be a third-party cookie, which Safari blocks and Chrome is restricting. The proper fix is to serve the API under the console's own origin through a Vercel rewrite. That's free, but it changes how every request and file download is routed (WebSockets would still go to Render directly), so it deserves its own small module after this one. Until then the refresh token stays in `localStorage`, protected by rotation and the reuse detection above.
+- **Refresh token in an httpOnly cookie** is built, and off by default: see [Refresh token cookie](#refresh-token-cookie).
 - SSO, two-factor authentication and account deletion are listed as roadmap items.
 
 ## Build order and tests
