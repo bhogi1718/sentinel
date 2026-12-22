@@ -31,3 +31,7 @@ agent/agent.toml
 # Third-party tooling, not part of this project
 nextlevelbuilder-ui-ux-pro-max-skill-Public-main/
 
+
+# Playwright
+e2e/test-results/
+e2e/playwright-report/

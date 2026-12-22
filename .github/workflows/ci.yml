@@ -47,6 +47,34 @@ jobs:
       - run: npm run lint
       - run: npm run build
 
+  e2e:
+    name: End-to-end (Playwright, real browser)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+      - name: Install backend, frontend and test dependencies
+        run: |
+          npm ci --prefix backend
+          npm ci --prefix frontend
+          npm ci --prefix e2e
+          npx --prefix backend prisma generate --schema backend/prisma/schema.prisma
+      - run: npx playwright install --with-deps chromium
+        working-directory: e2e
+      # Starts its own in-memory database, backend and frontend (see e2e/playwright.config.ts).
+      - run: npm test
+        working-directory: e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
+
   agent:
     name: "Agent (Windows: build, tests, clippy)"
     runs-on: windows-latest
