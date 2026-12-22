@@ -103,7 +103,7 @@ beforeEach(async () => {
   releaseSource.clearCache();
   updateTickets.clear();
   fetchMock.mockReset();
-  fetchMock.mockImplementation((input: string | URL | Request) => Promise.resolve(fakeGithub(String(input))));
+  fetchMock.mockImplementation((input: string | URL | Request) => Promise.resolve(fakeGithub(typeof input === "string" ? input : input instanceof URL ? input.href : input.url)));
   vi.stubGlobal("fetch", fetchMock);
 
   const person = (email: string) =>
