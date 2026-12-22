@@ -73,7 +73,7 @@ Runs code remotely, so it needs module 1 first.
 
 - [x] Live view as real video, straight from the laptop ([design](architecture/live-view.md))
 - [x] ~~"Being viewed" banner always on~~ - removed at the owner's request (2026-12-21); the live view is unattended-access, like other RMM tools. Operators must own or have consent for monitored devices (needs a Terms of Service).
-- [ ] Onboarding and team pages
+- [x] Onboarding and team pages
 - [ ] Playwright end-to-end tests
 - [x] Readiness endpoint that checks the database, separate from `/health` (`/ready`)
 - [ ] Shared state (Redis or similar) so more than one backend instance can run

@@ -27,5 +27,6 @@ export const routes = {
   alerts: (orgId: string) => `/o/${orgId}/alerts`,
   programs: (orgId: string) => `/o/${orgId}/programs`,
   audit: (orgId: string) => `/o/${orgId}/audit`,
+  team: (orgId: string) => `/o/${orgId}/team`,
   settings: (orgId: string) => `/o/${orgId}/settings`,
 };

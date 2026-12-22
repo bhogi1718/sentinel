@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { extractErrorMessage } from "@/api/client";
 import { queryKeys } from "@/api/queryKeys";
 import { authApi } from "@/api/auth.api";
@@ -8,6 +9,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Button, Card, PageHeader, SectionLabel, Segmented, StatusPill } from "@/components/ui/kit";
 import { useAuth } from "@/features/auth/useAuth";
 import { useCurrentOrg, useMembers } from "@/features/org/useOrg";
+import { routes } from "@/lib/routes";
 import { useTheme } from "@/lib/theme";
 import type { ThemeMode } from "@/lib/theme";
 import { ChangePasswordDialog } from "./ChangePasswordDialog";
@@ -16,9 +18,6 @@ import { ConnectTelegramDialog } from "./ConnectTelegramDialog";
 import { ConnectWebhookDialog } from "./ConnectWebhookDialog";
 import { EmailPreferencesCard } from "./EmailPreferencesCard";
 import { PushCard } from "./PushCard";
-import { InviteDialog } from "./InviteDialog";
-import { MembersList } from "./MembersList";
-import { PendingInvites } from "./PendingInvites";
 
 const ROLE_LABEL = { OWNER: "Owner", ADMIN: "Admin", VIEWER: "Viewer" } as const;
 
@@ -26,7 +25,6 @@ export function SettingsPage() {
   const { user, logout } = useAuth();
   const { org, can } = useCurrentOrg();
   const canManageSettings = can("settings:manage");
-  const canManageMembers = can("members:manage");
   const integrationsKey = queryKeys.integrations(org.id);
   const { mode: themeMode, setMode: setThemeMode } = useTheme();
   const queryClient = useQueryClient();
@@ -35,7 +33,6 @@ export function SettingsPage() {
   const twoFactor = useQuery({ queryKey: queryKeys.twoFactor, queryFn: () => authApi.twoFactorStatus(), enabled: !org.isDemo });
   const [connectTelegramOpen, setConnectTelegramOpen] = useState(false);
   const [connectWebhookOpen, setConnectWebhookOpen] = useState(false);
-  const [inviteOpen, setInviteOpen] = useState(false);
 
   const { data: integrations } = useQuery({
     queryKey: integrationsKey,
@@ -132,18 +129,13 @@ export function SettingsPage() {
                 {members ? `${members.length} member${members.length === 1 ? "" : "s"}` : org.slug}
               </span>
             </div>
-            {canManageMembers && (
-              <Button variant="secondary" icon="add" className="ml-auto" onClick={() => setInviteOpen(true)}>
-                Invite
+            <Link to={routes.team(org.id)} className="ml-auto">
+              <Button variant="secondary" icon="group">
+                Team
               </Button>
-            )}
+            </Link>
           </div>
-          {members && members.length > 0 && (
-            <MembersList org={org} members={members} currentUserId={user?.id} canManage={canManageMembers} />
-          )}
-          {canManageMembers && <PendingInvites orgId={org.id} />}
         </Card>
-        {canManageMembers && <InviteDialog orgId={org.id} open={inviteOpen} onClose={() => setInviteOpen(false)} />}
       </section>
 
       {/* Integrations */}

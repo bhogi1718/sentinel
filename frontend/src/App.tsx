@@ -72,6 +72,11 @@ const ServicesPage = lazy(() =>
     default: m.ServicesPage,
   })),
 );
+const TeamPage = lazy(() =>
+  import("@/features/team/TeamPage").then((m) => ({
+    default: m.TeamPage,
+  })),
+);
 const SettingsPage = lazy(() =>
   import("@/features/settings/SettingsPage").then((m) => ({
     default: m.SettingsPage,
@@ -175,6 +180,7 @@ export function App() {
                   </RequirePermission>
                 }
               />
+              <Route path="team" element={<TeamPage />} />
               <Route path="settings" element={<SettingsPage />} />
             </Route>
           </Route>
