@@ -9,7 +9,7 @@ use crate::socket_client::{ConnectedClient, SocketClient};
 
 fn is_connected() -> bool {
     let mut flags = INTERNET_CONNECTION::default();
-    unsafe { InternetGetConnectedState(&mut flags, 0) }.is_ok()
+    unsafe { InternetGetConnectedState(&mut flags, None) }.is_ok()
 }
 
 /// Polls connectivity on an interval and reports a transition event only

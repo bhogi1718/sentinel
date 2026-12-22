@@ -1,4 +1,3 @@
-use windows::Win32::Foundation::HWND;
 use windows::Win32::Graphics::Gdi::{
     BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, DeleteDC, DeleteObject, GetDC, GetDIBits, ReleaseDC,
     SelectObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, DIB_RGB_COLORS, SRCCOPY,
@@ -83,27 +82,27 @@ pub fn capture_virtual_screen_jpeg(max_width: u32, quality: u8) -> Result<Vec<u8
 /// interactive desktop (see module doc comment) - GetDC(None) silently
 /// returns a null/invalid DC otherwise rather than failing loudly.
 unsafe fn capture_region_rgb(x: i32, y: i32, width: i32, height: i32) -> Result<Vec<u8>, String> {
-    let screen_dc = GetDC(HWND::default());
+    let screen_dc = GetDC(None);
     if screen_dc.is_invalid() {
         return Err("GetDC returned an invalid device context (no interactive desktop?)".to_string());
     }
 
-    let mem_dc = CreateCompatibleDC(screen_dc);
+    let mem_dc = CreateCompatibleDC(Some(screen_dc));
     if mem_dc.is_invalid() {
-        ReleaseDC(HWND::default(), screen_dc);
+        ReleaseDC(None, screen_dc);
         return Err("CreateCompatibleDC failed".to_string());
     }
 
     let bitmap = CreateCompatibleBitmap(screen_dc, width, height);
     if bitmap.is_invalid() {
         let _ = DeleteDC(mem_dc);
-        ReleaseDC(HWND::default(), screen_dc);
+        ReleaseDC(None, screen_dc);
         return Err("CreateCompatibleBitmap failed".to_string());
     }
 
-    let previous_bitmap = SelectObject(mem_dc, bitmap);
+    let previous_bitmap = SelectObject(mem_dc, bitmap.into());
 
-    let blit_result = BitBlt(mem_dc, 0, 0, width, height, screen_dc, x, y, SRCCOPY);
+    let blit_result = BitBlt(mem_dc, 0, 0, width, height, Some(screen_dc), x, y, SRCCOPY);
 
     let mut pixels = vec![0u8; (width as usize) * (height as usize) * 4];
     let mut bmi = BITMAPINFO {
@@ -133,9 +132,9 @@ unsafe fn capture_region_rgb(x: i32, y: i32, width: i32, height: i32) -> Result<
     );
 
     SelectObject(mem_dc, previous_bitmap);
-    let _ = DeleteObject(bitmap);
+    let _ = DeleteObject(bitmap.into());
     let _ = DeleteDC(mem_dc);
-    ReleaseDC(HWND::default(), screen_dc);
+    ReleaseDC(None, screen_dc);
 
     if let Err(e) = blit_result {
         return Err(format!("BitBlt failed: {e}"));

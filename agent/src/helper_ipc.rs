@@ -67,8 +67,8 @@ pub fn current_user_sid_string() -> windows::core::Result<String> {
         let mut sid_wide = PWSTR::null();
         ConvertSidToStringSidW(user.User.Sid, &mut sid_wide)?;
         let text = sid_wide.to_string();
-        let _ = LocalFree(HLOCAL(sid_wide.0.cast()));
-        text.map_err(|_| windows::core::Error::from_win32())
+        let _ = LocalFree(Some(HLOCAL(sid_wide.0.cast())));
+        text.map_err(|_| windows::core::Error::from_thread())
     }
 }
 
@@ -121,7 +121,7 @@ impl Drop for PipeSecurityAttributes {
     fn drop(&mut self) {
         if !self.descriptor.0.is_null() {
             unsafe {
-                let freed = windows::Win32::Foundation::LocalFree(windows::Win32::Foundation::HLOCAL(self.descriptor.0));
+                let freed = windows::Win32::Foundation::LocalFree(Some(windows::Win32::Foundation::HLOCAL(self.descriptor.0)));
                 debug_assert!(freed.0.is_null(), "LocalFree should return NULL on success");
             }
         }
