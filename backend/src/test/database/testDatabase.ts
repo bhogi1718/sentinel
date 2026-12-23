@@ -46,7 +46,10 @@ export async function startTestDatabase(): Promise<TestDatabase> {
   await applyMigrations(db);
 
   const port = await freePort();
-  const server = new PGLiteSocketServer({ db, port, host: "127.0.0.1", maxConnections: 1 });
+  // Headroom, not parallelism: the client pool stays at one connection, but a
+  // replacement connection can arrive before the server has noticed the old
+  // one close, and a limit of 1 would turn that race into "Connection terminated".
+  const server = new PGLiteSocketServer({ db, port, host: "127.0.0.1", maxConnections: 4 });
   await server.start();
 
   return {

@@ -8,7 +8,7 @@ What's left to build, in order. Each module gets its architecture agreed first, 
 - [x] GitHub description: drop "single-owner"
 - [x] Add a `LICENSE` (MIT; OSI-approved, also needed for free code signing)
 - [x] Turn on Dependabot alerts
-- [ ] Work through the open Dependabot pull requests; Prisma 5 to 7 is its own migration
+- [x] Work through the open Dependabot pull requests, including Prisma 5 to 7 (driver adapter, `prisma.config.ts`; see `backend/src/prisma/client.ts`)
 - [x] Delete old commands and events after 90 days (the pricing page's Free plan says 7 days, but plans are not enforced yet, so everyone gets 90)
 
 ## Modules

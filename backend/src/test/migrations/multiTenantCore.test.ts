@@ -150,7 +150,7 @@ describe(`migration ${TARGET}`, { timeout: 60_000 }, () => {
     const prismaCli = require.resolve("prisma/build/index.js", { paths: [BACKEND_ROOT] });
     const expectedSql = execFileSync(
       process.execPath,
-      [prismaCli, "migrate", "diff", "--from-empty", "--to-schema-datamodel", "prisma/schema.prisma", "--script"],
+      [prismaCli, "migrate", "diff", "--from-empty", "--to-schema", "prisma/schema.prisma", "--script"],
       { cwd: BACKEND_ROOT, encoding: "utf8" },
     );
     const expected = await freshDatabase();
