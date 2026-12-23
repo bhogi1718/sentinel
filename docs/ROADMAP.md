@@ -76,7 +76,6 @@ Runs code remotely, so it needs module 1 first.
 - [x] Onboarding and team pages
 - [x] Playwright end-to-end tests (`e2e/`, run in CI)
 - [x] Readiness endpoint that checks the database, separate from `/health` (`/ready`)
-- [ ] Shared state (Redis or similar) so more than one backend instance can run
 - [x] Docs: diagrams (a demo GIF is still wanted; threat model and API reference are written)
 
 ## Needs a decision
@@ -86,6 +85,8 @@ Runs code remotely, so it needs module 1 first.
 ## Not now
 
 Patch management, remote wipe, SSO, and macOS or Linux agents: a lot of work or risk for a portfolio project.
+
+Shared state (Redis or similar) so more than one backend instance can run: connected laptops, pending requests, live-view sessions and rate limits live in one process's memory, which is fine on a single instance. Revisit only if one instance stops being enough.
 
 ## Free-tier limits to design around
 
