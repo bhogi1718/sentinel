@@ -12,7 +12,7 @@
     "db:sandbox": "tsx scripts/sandbox-db.ts",
     "build": "prisma generate && tsc -p tsconfig.json",
     "start": "node dist/server.js",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "prisma generate && tsc --noEmit",
     "lint": "eslint src --ext .ts",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -60,5 +60,9 @@
     "tsx": "^4.19.1",
     "typescript": "^5.6.2",
     "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "effect": "^3.22.1",
+    "mysql2": "^3.25.0"
   }
 }
