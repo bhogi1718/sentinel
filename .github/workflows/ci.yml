@@ -60,7 +60,7 @@ jobs:
           npm ci --prefix backend
           npm ci --prefix frontend
           npm ci --prefix e2e
-          npx --prefix backend prisma generate --schema backend/prisma/schema.prisma
+          npm run prisma:generate --prefix backend
       - run: npx playwright install --with-deps chromium
         working-directory: e2e
       # Starts its own in-memory database, backend and frontend (see e2e/playwright.config.ts).
