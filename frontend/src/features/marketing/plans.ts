@@ -18,7 +18,7 @@ export const GITHUB_URL = "https://github.com/bhogi1718/sentinel";
 
 /// Whether the repository is public. While it isn't, every link to it would
 /// be a 404 for visitors, so the marketing pages leave them out.
-export const GITHUB_IS_PUBLIC: boolean = false;
+export const GITHUB_IS_PUBLIC: boolean = true;
 
 export const PLANS: Plan[] = [
   {
