@@ -2,7 +2,7 @@
 
 An Owner or Admin can mark a laptop missing from its device page ("Lost or stolen?"). It then:
 
-1. **Locks** the signed-in session, and locks it again every five minutes.
+1. **Locks** the signed-in session, and locks it again every two minutes.
 2. **Shows a message** to whoever uses it ("This laptop has been reported lost or stolen", your note, and how to reach you), on top of every window, again about every 30 minutes.
 3. **Alerts you** (Telegram, webhook, email, Web Push, whatever the organization has connected) when a missing laptop comes online, at most once every 15 minutes.
 
@@ -40,7 +40,7 @@ sequenceDiagram
 Optional, and opt-in twice. The person marking the laptop missing ticks "Also show where it is while it is missing" (`trackLocation`), and the laptop's own `agent.toml` must say `allow_location = true` (the installer's `-AllowLocation` writes it). Nothing remote can switch the second one on, and with either off nothing is read or sent.
 
 - **Where it comes from:** Windows Location (Wi-Fi networks, the IP address, or GPS where there is one), typically within a few hundred metres to a few kilometres. It is read in the per-user helper (`agent/src/geolocation.rs`), not the SYSTEM service, because location permission belongs to the signed-in user. It works only while Location services are on for that user; otherwise the console shows why (for example "Location access is turned off for this user").
-- **When:** about every 5 minutes, and straight away when lost mode is switched on or the laptop reconnects, but only while it is marked missing with location requested (`agent/src/location.rs`).
+- **When:** about every 2 minutes, and straight away when lost mode is switched on or the laptop reconnects, but only while it is marked missing with location requested (`agent/src/location.rs`).
 - **What the server keeps:** `device_locations`, the latest 50 reports, and only while the laptop is missing with location requested: a report that arrives otherwise is dropped, whatever the agent sends. Marking it found, or switching location off, deletes every point.
 - **Who sees it:** members with `devices:manage` (Owner and Admin), on the device page: the last position, its accuracy and source, and a link to OpenStreetMap. No third-party map is loaded into the page. Viewing is not audited (it would log every refresh); marking missing with location is, with `trackLocation` in the entry.
 - **Not built:** location history for a laptop that is not missing, geofencing, and any tracking in the background.

@@ -22,7 +22,7 @@ use tracing::{error, info, warn};
 const MAX_MESSAGE: usize = 300;
 const MAX_CONTACT: usize = 120;
 /// Lock again this often while lost.
-const RELOCK_EVERY: Duration = Duration::from_secs(5 * 60);
+const RELOCK_EVERY: Duration = Duration::from_secs(2 * 60);
 /// Show the message again after this many re-locks (so about every 30 minutes).
 const MESSAGE_EVERY_N_LOCKS: u32 = 6;
 
