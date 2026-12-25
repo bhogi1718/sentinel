@@ -18,7 +18,7 @@ use crate::helper_ipc::{run_with_timeout, write_request, HelperRequest, Location
 use crate::socket_client::ConnectedClient;
 
 /// How often a fix is taken and reported while missing.
-const REPORT_EVERY: Duration = Duration::from_secs(5 * 60);
+const REPORT_EVERY: Duration = Duration::from_secs(2 * 60);
 /// Windows can take several seconds to find a position.
 const HELPER_TIMEOUT: Duration = Duration::from_secs(40);
 
