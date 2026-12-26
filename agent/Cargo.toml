@@ -21,7 +21,7 @@ toml = "0.8"
 # Pairing (`sentinel-agent pair`): one HTTPS call before the agent has a
 # token, and rewriting agent.toml without losing its comments. Both are
 # already in the tree (via rust_socketio and toml).
-reqwest = { version = "0.12", features = ["json"] }
+reqwest = { version = "0.13", features = ["json"] }
 toml_edit = "0.25"
 # Update verification: Ed25519 signatures and SHA-256 (ring is already in the
 # tree through rustls; it avoids curve25519-dalek, which has an open advisory).
