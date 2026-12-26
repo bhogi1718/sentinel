@@ -17,7 +17,7 @@ tokio-util = "0.7"
 rust_socketio = { version = "0.6", features = ["async"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-toml = "0.8"
+toml = "1.2"
 # Pairing (`sentinel-agent pair`): one HTTPS call before the agent has a
 # token, and rewriting agent.toml without losing its comments. Both are
 # already in the tree (via rust_socketio and toml).
