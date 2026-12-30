@@ -225,14 +225,28 @@ describe("starting an update", () => {
 
   it("is refused when the server has no release source configured", async () => {
     const { env } = await import("../../config/env");
-    const saved = env.AGENT_RELEASE_TOKEN;
-    (env as { AGENT_RELEASE_TOKEN?: string }).AGENT_RELEASE_TOKEN = undefined;
+    const saved = env.AGENT_RELEASE_REPO;
+    (env as { AGENT_RELEASE_REPO?: string }).AGENT_RELEASE_REPO = undefined;
     try {
       expect((await update()).status).toBe(409);
       expect(dataOf<{ configured: boolean }>(await status()).configured).toBe(false);
     } finally {
+      (env as { AGENT_RELEASE_REPO?: string }).AGENT_RELEASE_REPO = saved;
+    }
+  });
+
+  it("works without a token, for a public repository", async () => {
+    const { env } = await import("../../config/env");
+    const { githubHeaders, updatesConfigured } = await import("../../modules/agentupdate/releaseSource");
+    const saved = env.AGENT_RELEASE_TOKEN;
+    (env as { AGENT_RELEASE_TOKEN?: string }).AGENT_RELEASE_TOKEN = undefined;
+    try {
+      expect(updatesConfigured()).toBe(true);
+      expect(githubHeaders("application/json").Authorization).toBeUndefined();
+    } finally {
       (env as { AGENT_RELEASE_TOKEN?: string }).AGENT_RELEASE_TOKEN = saved;
     }
+    expect(githubHeaders("application/json").Authorization).toBe("Bearer test-token");
   });
 });
 

@@ -31,16 +31,20 @@ interface GithubRelease {
 let cache: { at: number; release: AgentRelease | null } | null = null;
 
 export function updatesConfigured(): boolean {
-  return Boolean(env.AGENT_RELEASE_REPO && env.AGENT_RELEASE_TOKEN);
+  // The token is optional: a public repository's releases can be read without
+  // one (at GitHub's lower anonymous rate limit, which the 10-minute cache
+  // stays well under). A private repository needs it.
+  return Boolean(env.AGENT_RELEASE_REPO);
 }
 
 export function githubHeaders(accept: string): Record<string, string> {
-  return {
+  const headers: Record<string, string> = {
     Accept: accept,
-    Authorization: `Bearer ${env.AGENT_RELEASE_TOKEN ?? ""}`,
     "X-GitHub-Api-Version": "2022-11-28",
     "User-Agent": "sentinel-backend",
   };
+  if (env.AGENT_RELEASE_TOKEN) headers.Authorization = `Bearer ${env.AGENT_RELEASE_TOKEN}`;
+  return headers;
 }
 
 async function readAsset(url: string): Promise<string> {
