@@ -26,10 +26,11 @@ function agentServerUrl(): string {
   return SOCKET_BASE_URL || API_BASE_URL || window.location.origin;
 }
 
-/// Run from the agent folder in an Administrator PowerShell: builds the
-/// agent, exchanges the code for the device's token, and installs it.
+/// Paste into PowerShell on the laptop: downloads the latest agent from the
+/// project's GitHub releases, checks its checksum, then pairs and installs it
+/// (public/install.ps1). It asks Windows for administrator permission itself.
 function installCommand(code: string): string {
-  return `.\\scripts\\install-service.ps1 -PairingCode ${code} -ServerUrl ${agentServerUrl()}`;
+  return `& ([scriptblock]::Create((irm ${window.location.origin}/install.ps1))) -PairingCode ${code} -ServerUrl ${agentServerUrl()}`;
 }
 
 /// Seconds until `expiresAt`, ticking once a second; 0 once it has passed.
@@ -135,7 +136,7 @@ export function AddDeviceDialog({ orgId, open, onClose }: AddDeviceDialogProps) 
         title={`Pair ${pairing.deviceName}`}
         icon="key"
         className="max-w-lg"
-        description="On the laptop, open PowerShell as Administrator in the Sentinel agent folder and run the command below."
+        description="On the laptop, open PowerShell, paste the command below and press Enter. It downloads the agent, checks it, and asks Windows for permission to install it."
       >
         <div className="flex flex-col gap-md">
           <div className="flex flex-col items-center gap-xs rounded-xl bg-surface-container-highest px-md py-md">
