@@ -9,7 +9,7 @@ Adding a laptop shouldn't mean copying a 96-character token out of a browser win
 ## Flow
 
 1. **Devices > Add device**: the member names the laptop and gets a code like `K7QM-3XRP`, valid for 15 minutes, plus the install command.
-2. On the laptop, `install-service.ps1 -PairingCode K7QM-3XRP -ServerUrl https://...` builds the agent and runs `sentinel-agent.exe pair <CODE> --server <URL> --config agent\agent.toml`.
+2. On the laptop the member pastes the one-line command from the dialog. It runs `install.ps1` (served by the console, source `frontend/public/install.ps1`), which downloads the newest `agent-v*` release from GitHub, checks the zip against `SHA256SUMS.txt`, elevates, and runs the release's own `install-service.ps1` with the code and server address. That script (or, from a source checkout, a fresh build) runs `sentinel-agent.exe pair <CODE> --server <URL> --config agent\agent.toml`.
 3. The agent calls `POST /api/agent/pair`. The backend creates the device and returns its token once; the agent writes `server_url` and `device_token` into `agent.toml`, keeping every other setting and comment (creating the file, with `browse_root` set to the user's profile, if there is none).
 4. The backend broadcasts `device:added` (with the code's id) to the organization's consoles. The dialog showing that code moves to "paired"; device lists refresh.
 5. The installer installs the service as usual.

@@ -156,7 +156,9 @@ The agent reports system events (boot, lock/unlock, sleep/wake, network, battery
 
 ### Install without building (prebuilt)
 
-Each release (tags named `agent-v*`) publishes `sentinel-agent-<version>-windows-x64.zip` and a `SHA256SUMS.txt` on the repository's Releases page. Unzip it, open an **elevated** PowerShell in the folder, and run the pairing command the dashboard shows, as `.\install-service.ps1 -PairingCode ... -ServerUrl ...`. No Rust or C++ tools are needed: when the two exes sit next to the script, it installs them as they are. To check the download first, compare `(Get-FileHash .\sentinel-agent-....zip).Hash` with `SHA256SUMS.txt`. The binaries are not code signed yet, so Windows SmartScreen may warn. Maintainers publish a release by pushing a tag: `git tag agent-v0.1.0 && git push origin agent-v0.1.0`.
+**Easiest:** the dashboard's **Devices > Add device** dialog shows a one-line command. Paste it into PowerShell on the laptop: it downloads the newest release, refuses to go on if the checksum does not match, asks Windows for administrator permission, then pairs and installs the agent (`frontend/public/install.ps1`). No repository, Rust or C++ tools are needed.
+
+To do the same by hand: each release (tags named `agent-v*`) publishes `sentinel-agent-<version>-windows-x64.zip` and a `SHA256SUMS.txt` on the repository's Releases page. Unzip it, open an **elevated** PowerShell in the folder, and run the pairing command the dashboard shows, as `.\install-service.ps1 -PairingCode ... -ServerUrl ...`. No Rust or C++ tools are needed: when the two exes sit next to the script, it installs them as they are. To check the download first, compare `(Get-FileHash .\sentinel-agent-....zip).Hash` with `SHA256SUMS.txt`. The binaries are not code signed yet, so Windows SmartScreen may warn. Maintainers publish a release by pushing a tag: `git tag agent-v0.1.0 && git push origin agent-v0.1.0`.
 
 ### Build it yourself
 
