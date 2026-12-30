@@ -160,7 +160,9 @@ export function SignupPage() {
           </Link>
         </p>
         <p className="mt-sm text-center text-[11px] text-on-surface-variant/70">
-          Sentinel is a portfolio project. Your email isn't verified or used for anything except signing in.
+          By creating an account you agree to the{" "}
+          <Link to={routes.terms} className="underline-offset-4 hover:underline">Terms</Link> and{" "}
+          <Link to={routes.privacy} className="underline-offset-4 hover:underline">Privacy Policy</Link>. Sentinel is a portfolio project.
         </p>
       </motion.div>
     </div>

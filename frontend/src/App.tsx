@@ -11,6 +11,7 @@ import { LandingPage } from "@/features/marketing/LandingPage";
 import { MarketingLayout } from "@/features/marketing/MarketingLayout";
 import { NotFoundPage } from "@/features/marketing/NotFoundPage";
 import { PricingPage } from "@/features/marketing/PricingPage";
+import { PrivacyPage, TermsPage } from "@/features/marketing/LegalPage";
 import { ProtectedRoute } from "@/features/auth/ProtectedRoute";
 import { DeviceLayout } from "@/features/device/DeviceLayout";
 import { NoOrganizationPage } from "@/features/org/NoOrganizationPage";
@@ -109,6 +110,8 @@ export function App() {
         <Route element={<MarketingLayout />}>
           <Route path={routes.home} element={<LandingPage />} />
           <Route path={routes.pricing} element={<PricingPage />} />
+          <Route path={routes.terms} element={<TermsPage />} />
+          <Route path={routes.privacy} element={<PrivacyPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
 
