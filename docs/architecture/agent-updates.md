@@ -43,9 +43,10 @@ Every update is recorded in the audit log (`AGENT_UPDATED`, with the version it 
    - Variable `AGENT_UPDATE_PUBKEY` = the public key.
    - Secret `AGENT_UPDATE_SIGNING_KEY` = the private key.
 
-3. **A read-only token for the backend.** The repository is private, so the backend needs to read its releases. GitHub, Settings, Developer settings, Fine-grained tokens: this repository only, permission **Contents: read-only**. On Render set:
+3. **Tell the backend where the releases are.** The repository is public, so no token is needed. On Render set:
    - `AGENT_RELEASE_REPO` = `bhogi1718/sentinel`
-   - `AGENT_RELEASE_TOKEN` = the token
+
+   (A private fork would also need `AGENT_RELEASE_TOKEN`: a fine-grained GitHub token for that repository with **Contents: read-only**.)
 
 4. **Publish a release** with a new version (bump `agent/Cargo.toml`, then `git tag agent-v0.5.0 && git push origin agent-v0.5.0`). That build contains the public key and ships the signed manifest.
 
