@@ -5,6 +5,8 @@
 export const routes = {
   home: "/",
   pricing: "/pricing",
+  terms: "/terms",
+  privacy: "/privacy",
   login: "/login",
   signup: "/signup",
   forgotPassword: "/forgot-password",

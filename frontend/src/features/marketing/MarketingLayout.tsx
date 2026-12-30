@@ -100,6 +100,8 @@ function Footer() {
           <Link to={`${routes.home}#features`} className="text-on-surface-variant hover:text-on-surface">Features</Link>
           <Link to={`${routes.home}#security`} className="text-on-surface-variant hover:text-on-surface">Security</Link>
           <Link to={routes.pricing} className="text-on-surface-variant hover:text-on-surface">Pricing</Link>
+          <Link to={routes.terms} className="text-on-surface-variant hover:text-on-surface">Terms</Link>
+          <Link to={routes.privacy} className="text-on-surface-variant hover:text-on-surface">Privacy</Link>
         </div>
         {GITHUB_IS_PUBLIC && (
           <div className="flex flex-col gap-2 text-body-sm">
