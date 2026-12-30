@@ -24,11 +24,15 @@ param(
     [switch]$AllowScripts,
     [switch]$AllowLocation,
     [string]$Repo = "bhogi1718/sentinel",
+    # Where the release list comes from; only changed to test this script.
+    [string]$ApiBase = "https://api.github.com",
     # Download and check, but do not install (for testing this script).
     [switch]$DownloadOnly
 )
 
 $ErrorActionPreference = "Stop"
+# Windows PowerShell 5.1 draws a progress bar that makes big downloads take minutes.
+$ProgressPreference = "SilentlyContinue"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 # The pairing code and server address are put into a command line below, so
@@ -42,7 +46,7 @@ if (-not $isAdmin -and -not $DownloadOnly) {
     $self = Join-Path ([IO.Path]::GetTempPath()) ("sentinel-install-" + [guid]::NewGuid().ToString("N") + ".ps1")
     # $MyInvocation has no file when this runs from a pipe, so re-save the text.
     Set-Content -Path $self -Value $MyInvocation.MyCommand.ScriptBlock.ToString() -Encoding UTF8
-    $argList = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$self`"", "-PairingCode", $PairingCode, "-ServerUrl", $ServerUrl, "-Repo", $Repo)
+    $argList = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "`"$self`"", "-PairingCode", $PairingCode, "-ServerUrl", $ServerUrl, "-Repo", $Repo, "-ApiBase", $ApiBase)
     if ($AllowScripts) { $argList += "-AllowScripts" }
     if ($AllowLocation) { $argList += "-AllowLocation" }
     Start-Process powershell -Verb RunAs -ArgumentList $argList -Wait
@@ -52,7 +56,7 @@ if (-not $isAdmin -and -not $DownloadOnly) {
 
 Write-Host "Looking for the latest Sentinel agent..." -ForegroundColor Cyan
 $headers = @{ "User-Agent" = "sentinel-installer"; "Accept" = "application/vnd.github+json" }
-$releases = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases?per_page=30" -Headers $headers
+$releases = Invoke-RestMethod -Uri "$ApiBase/repos/$Repo/releases?per_page=30" -Headers $headers
 $release = $releases | Where-Object { $_.tag_name -like "agent-v*" -and -not $_.draft -and -not $_.prerelease } | Select-Object -First 1
 if (-not $release) { throw "No agent release has been published yet for $Repo." }
 
